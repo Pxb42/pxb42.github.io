@@ -222,59 +222,33 @@ body:has(#cr-nine[data-view=battle],#cr-nine[data-view=deploy]) main{justify-con
 <div id="cr-nine"></div>
 <script>
 (function(){
-;
 "use strict";
 ;
 const $engine=Object.create(null)
 ;
 $engine.model=(()=>{
 ;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 function random(o) {
-  o.rng=(o.rng+0x6d2b79f5)>>>0
-  let x=o.rng
-  x=Math.imul(x^x>>>15,1|x)
-  x^=x+Math.imul(x^x>>>7,61|x)
-  return ((x^x>>>14)>>>0)/4294967296
+    o.rng = (o.rng + 0x6d2b79f5) >>> 0;
+    let x = o.rng;
+    x = Math.imul(x ^ x >>> 15, 1 | x);
+    x ^= x + Math.imul(x ^ x >>> 7, 61 | x);
+    return ((x ^ x >>> 14) >>> 0) / 4294967296;
 }
 function pick(o, list) {
-  if(!list.length)throw new RangeError('Empty draw')
-  return list[Math.floor(random(o)*list.length)]
+    if (!list.length)
+        throw new RangeError('Empty draw');
+    return list[Math.floor(random(o) * list.length)];
 }
 function shuffle(o, list) {
-  const a=list.slice()
-  for(let i=a.length-1;i>0;i--){
-    const j=Math.floor(random(o)*(i+1))
-    ;[a[i],a[j]]=[a[j],a[i]]
-  }
-  return a
+    const a = list.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(random(o) * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
 }
+
 ;
 return { random, pick, shuffle }
 ;
@@ -286,22 +260,23 @@ $engine.campaign=(()=>{
 ;
 // A stage is one stop on a route. All progression, including endless play,
 // uses this one-based index. Players see the floor and the stop separately.
-const stagesPerFloor=3
-const campaignFloors=9
-const campaignLength=campaignFloors*stagesPerFloor
-const floor=({stage})=>Math.ceil(stage/stagesPerFloor)
-const node=({stage})=>(stage-1)%stagesPerFloor+1
-const cycle=(f)=>Math.floor((f-1)/campaignFloors)
-const bossClass=(f)=>f%campaignFloors===0?'major':f%3===0?'veteran':'minor'
-const isBossStage=(stage)=>stage%stagesPerFloor===0
-const isMajorStage=(stage)=>stage%campaignLength===0
-const nodeCode=(stage)=>floor({stage})+'-'+node({stage})
-const paidGold=(stage)=>{
-  const f=floor({stage})
-  const base=stage===1?7:5+Math.min(6,Math.floor((f-1)/2))
-  const bonus={minor:3,veteran:5,major:7}[bossClass(f)]
-  return base+(isBossStage(stage)?bonus:0)
-}
+const stagesPerFloor = 3;
+const campaignFloors = 9;
+const campaignLength = campaignFloors * stagesPerFloor;
+const floor = ({ stage }) => Math.ceil(stage / stagesPerFloor);
+const node = ({ stage }) => (stage - 1) % stagesPerFloor + 1;
+const cycle = (f) => Math.floor((f - 1) / campaignFloors);
+const bossClass = (f) => f % campaignFloors === 0 ? 'major' : f % 3 === 0 ? 'veteran' : 'minor';
+const isBossStage = (stage) => stage % stagesPerFloor === 0;
+const isMajorStage = (stage) => stage % campaignLength === 0;
+const nodeCode = (stage) => floor({ stage }) + '-' + node({ stage });
+const paidGold = (stage) => {
+    const f = floor({ stage });
+    const base = stage === 1 ? 7 : 5 + Math.min(6, Math.floor((f - 1) / 2));
+    const bonus = { minor: 3, veteran: 5, major: 7 }[bossClass(f)];
+    return base + (isBossStage(stage) ? bonus : 0);
+};
+
 ;
 return { stagesPerFloor, campaignFloors, campaignLength, floor, node, cycle, bossClass, isBossStage, isMajorStage, nodeCode, paidGold }
 ;
@@ -315,40 +290,41 @@ const { campaignFloors, floor }=$engine.campaign
 ;
 
 // Each new moon phase adds one permanent modifier to the previous one.
-const levels=[0,1,2,3,4]
-
-function levelIndex(value){
-  return levels.find(n=>n===value)??0
+const levels = [0, 1, 2, 3, 4];
+function levelIndex(value) {
+    return levels.find(n => n === value) ?? 0;
 }
-function unlockAfterWin(highest,cleared){
-  if(highest!==cleared)return highest
-  return levels[cleared+1]??highest
+function unlockAfterWin(highest, cleared) {
+    if (highest !== cleared)
+        return highest;
+    return levels[cleared + 1] ?? highest;
 }
-function challenge(level,stage){
-  return {
-    extraFoe:level>=1 && stage>=2?1:0,
-    bossLives:level>=2?1:0,
-    lostGold:level>=3?1:0,
-    extraElite:level>=4&&stage>=7?1:0
-  }
+function challenge(level, stage) {
+    return {
+        extraFoe: level >= 1 && stage >= 2 ? 1 : 0,
+        bossLives: level >= 2 ? 1 : 0,
+        lostGold: level >= 3 ? 1 : 0,
+        extraElite: level >= 4 && stage >= 7 ? 1 : 0
+    };
 }
 // A one-floor transition after clearing the first cycle. Resistances lag
 // behind HP growth to give push builds time to adapt their upgrades.
-function deepNight(stage){
-  const tier=Math.max(0,floor({stage})-campaignFloors-1)
-  return {
-    tier,
-    hp:Math.ceil(.43*tier*tier+.5*tier),
-    atk:Math.ceil(.13*tier*tier+.25*tier),
-    shield:Math.min(.85,.2+tier*.065),
-    eliteResist:Math.min(4,Math.ceil(tier/3)),
-    ordinaryResist:Math.min(4,Math.floor(tier/3))
-  }
+function deepNight(stage) {
+    const tier = Math.max(0, floor({ stage }) - campaignFloors - 1);
+    return {
+        tier,
+        hp: Math.ceil(.43 * tier * tier + .5 * tier),
+        atk: Math.ceil(.13 * tier * tier + .25 * tier),
+        shield: Math.min(.85, .2 + tier * .065),
+        eliteResist: Math.min(4, Math.ceil(tier / 3)),
+        ordinaryResist: Math.min(4, Math.floor(tier / 3))
+    };
 }
-const eliteStart=12
-const enemyTraitsStart=4
-const enemySize=(stage)=>Math.min(30,5+Math.floor((stage-1)*.47))
-const regularElites=(stage)=>stage<eliteStart?0:1+Math.floor((stage-eliteStart)/6)
+const eliteStart = 12;
+const enemyTraitsStart = 4;
+const enemySize = (stage) => Math.min(30, 5 + Math.floor((stage - 1) * .47));
+const regularElites = (stage) => stage < eliteStart ? 0 : 1 + Math.floor((stage - eliteStart) / 6);
+
 ;
 return { levels, levelIndex, unlockAfterWin, challenge, deepNight, eliteStart, enemyTraitsStart, enemySize, regularElites }
 ;
@@ -358,23 +334,23 @@ const { levels, levelIndex, unlockAfterWin, challenge, deepNight, eliteStart, en
 ;
 $engine.specials=(()=>{
 ;
+const common = ["pawn", "knight", "bishop", "rook", "queen", "cannon", "guard"];
+const specials = ["merlin", "pretender", "freepawn", "bomber", "turtle", "vampire", "hexer", "thief", "smith", "frost", "firebird", "griffin", "gold", "dragon", "elephant", "hopper", "rider", "hunter", "gambler", "delver", "mortar", "repeater", "iceTower", "reaper", "falcon", "lamp", "clock", "alchemist", "herald", "wisp", "mason", "judge", "astra", "warden", "ram", "sunbow", "seraph", "colossus", "ossuary", "shade"];
+const specialLimit = 3;
+const mythics = ['colossus', 'ossuary', 'shade'];
+const secretKinds = ['astra', 'warden', 'ram', 'sunbow', 'seraph'];
+const hiddenKinds = [...secretKinds, ...mythics];
+const isMythic = (k) => mythics.includes(k);
+const isLegend = (k) => hiddenKinds.includes(k);
+const shopRares = specials.filter(k => !isLegend(k));
+const isSpecial = (k) => specials.includes(k);
+const specialCount = (a) => a.filter(u => isSpecial(u.kind)).length;
+const tower = (k) => ['mortar', 'repeater', 'iceTower', 'sunbow'].includes(k);
+const pawn = (k) => k === 'pawn' || k === 'freepawn';
+const canElite = (k) => !isSpecial(k);
+const asc = (u, k, n = 1) => u.kind === k && u.elite >= n;
+const mastered = (u, id) => !!u.masteries?.includes(id);
 
-const common = ["pawn","knight","bishop","rook","queen","cannon","guard"]
-const specials = ["merlin","pretender","freepawn","bomber","turtle","vampire","hexer","thief","smith","frost","firebird","griffin","gold","dragon","elephant","hopper","rider","hunter","gambler","delver","mortar","repeater","iceTower","reaper","falcon","lamp","clock","alchemist","herald","wisp","mason","judge","astra","warden","ram","sunbow","seraph","colossus","ossuary","shade"]
-const specialLimit = 3
-const mythics = ['colossus','ossuary','shade']
-const secretKinds = ['astra','warden','ram','sunbow','seraph']
-const hiddenKinds = [...secretKinds,...mythics]
-const isMythic=(k)=>mythics.includes(k)
-const isLegend=(k)=>hiddenKinds.includes(k)
-const shopRares=specials.filter(k=>!isLegend(k))
-const isSpecial=(k)=>specials.includes(k)
-const specialCount=(a)=>a.filter(u=>isSpecial(u.kind)).length
-const tower=(k)=>['mortar','repeater','iceTower','sunbow'].includes(k)
-const pawn=(k)=>k==='pawn'||k==='freepawn'
-const canElite=(k)=>!isSpecial(k)
-const asc=(u,k,n=1)=>u.kind===k&&u.elite>=n
-const mastered=(u,id)=>!!u.masteries?.includes(id)
 ;
 return { common, specials, specialLimit, mythics, secretKinds, hiddenKinds, isMythic, isLegend, shopRares, isSpecial, specialCount, tower, pawn, canElite, asc, mastered }
 ;
@@ -387,74 +363,115 @@ $engine.army=(()=>{
 const { tower, pawn, isSpecial }=$engine.specials
 ;
 
-
-
-function buff(u,v){
-  u.atk+=v.atk??0
-  u.hp+=v.hp??0
-  u.maxHp+=v.hp??0
-  u.interval=Math.max(1,u.interval-(v.haste??0))
-  u.push+=v.push??0
-  if(v.ward)u.ward=true
-  if(v.revive)u.revives++
+function buff(u, v) {
+    u.atk += v.atk ?? 0;
+    u.hp += v.hp ?? 0;
+    u.maxHp += v.hp ?? 0;
+    u.interval = Math.max(1, u.interval - (v.haste ?? 0));
+    u.push += v.push ?? 0;
+    if (v.ward)
+        u.ward = true;
+    if (v.revive)
+        u.revives++;
+}
+const traits = {
+    pawn: ['步兵方阵', 'Phalanx', [3, 6, 9, 12, 16], { pawn: 1 }, '每阶生命 +1，偶数阶攻击再 +1。满阶升变加 5 攻与盾。', '+1 HP per tier, +1 ATK every two. Max promotions gain 5 ATK and a ward.'],
+    rook: ['双塔', 'Twin towers', [2, 3, 5, 7], { rook: 1 }, '每阶生命 +2，每两阶击退 +1。满阶溅射。', '+2 HP per tier, +1 push every two. Max splash.'],
+    knight: ['奔袭', 'Cavalry', [2, 4, 6, 8], { knight: 1 }, '每阶攻击 +1，二阶间隔 −1。满阶击杀再动。', '+1 ATK per tier. II reduces interval by 1. Max extra move on kill.'],
+    bishop: ['月祷', 'Choir', [2, 3, 4, 6], { bishop: 1 }, '每阶生命 +2，二阶圣盾。满阶每次行动为友军套盾。', '+2 HP per tier. Ward at II. Max wards one friend after acting.'],
+    queen: ['并蒂', 'Twin roses', [2, 3, 4, 5], { queen: 1 }, '每阶攻击与生命 +1。满阶每击穿盾暴击。', '+1 ATK and HP per tier. Max always crits through wards.'],
+    guard: ['王庭', 'Court', [2, 3, 5, 7], { guard: 1 }, '近卫和王每阶生命 +2。满阶复活一次。', 'Guards and king gain 2 HP per tier. Max revives once.'],
+    cannon: ['火药阵', 'Powder line', [2, 3, 5, 7], { cannon: 1 }, '每阶攻击 +1。满阶穿盾溅射。', '+1 ATK per tier. Max piercing splash.'],
+    order: ['誓约骑团', 'Sacred order', [1, 2, 3, 4], { knight: 2, bishop: 2 }, '骑士与主教每阶攻击 +1、生命 +2。满阶走法互通。', 'Knights and bishops gain 1 ATK and 2 HP per tier. Max shares moves.'],
+    siege: ['围城', 'Siege', [1, 2, 3, 4], { rook: 1, cannon: 1 }, '车炮每阶攻击 +1，二阶抗推 +1。满阶破盾。', 'Rooks and cannons +1 ATK per tier, resist 1 push at II. Max pierces.'],
+    escort: ['随驾', 'Escort', [1, 2, 3, 4], { guard: 1, queen: 1 }, '后、王和近卫每阶生命 +1，二阶攻击 +1。满阶击杀补盾。', 'Queens, king and guards gain 1 HP per tier, 1 ATK at II. Max wards on kill.'],
+    rank: ['步骑协同', 'Lancers', [1, 2, 3, 4, 5], { pawn: 3, knight: 1 }, '兵和骑士每阶生命 +1，二阶攻击 +1。满阶可前置。', 'Pawns and knights +1 HP per tier and +1 ATK at II. Max forward deployment.'],
+    keep: ['工事', 'Fort', [1, 2, 3, 4], { building: 1, guard: 1 }, '建筑与近卫每阶生命 +3，二阶建筑射程 +1。满阶建筑每轮行动。', 'Buildings and guards gain 3 HP per tier. Towers gain 1 range at II. Max fires each round.'],
+    rare: ['异乡人', 'Pilgrims', [2, 3, 4, 5], { rare: 1 }, '奇兵每阶攻击与生命 +1。满阶复活一次。', 'Rares gain 1 ATK and HP per tier. Max revives once.'],
+    star: ['星盘', 'Astrolabe', [1, 2, 3, 4], { bishop: 1, cannon: 1 }, '主教与炮每阶生命 +2，二阶间隔 −1。满阶可越河。', 'Bishops and cannons +2 HP per tier, −1 interval at II. Max crosses rivers.'],
+    host: ['阅兵', 'Muster', [8, 12, 16, 20, 25], { all: 1 }, '全军每阶生命 +1，三阶攻击 +1。满阶开局圣盾。', 'Army +1 HP per tier and +1 ATK at III. Max starts warded.'],
+    vanguard: ['锋刃', 'Outriders', [1, 2, 3, 4], { rook: 1, knight: 1, queen: 1 }, '车、骑士与后每阶攻击 +1。满阶首击及之后每三击暴击。', 'Rooks, knights and queens +1 ATK per tier. Max crits on hits 1, 4, 7…']
+};
+const ranks = (r) => [...r.trained, ...r.laurels];
+const matches = (k, g) => g === 'all' || g === 'building' && tower(k) || g === 'rare' && isSpecial(k) || g === 'pawn' && pawn(k) || k === g;
+function bonds(kinds, extra = []) {
+    return Object.entries(traits).map(([id, [, , tiers, req]]) => {
+        const n = Math.min(...Object.keys(req).map(k => Math.floor(kinds.filter(v => matches(v, k)).length / req[k])));
+        const base = tiers.filter(v => v <= n).length;
+        const plus = extra.filter(k => k === id).length;
+        return { trait: { id, tiers, req }, n, base, plus, rank: base ? Math.min(tiers.length, base + plus) : 0 };
+    });
+}
+function formation(army, extra = []) {
+    const act = bonds(army.map(u => u.kind), extra).filter(q => q.rank);
+    for (const u of army) {
+        u.masteries = [];
+        for (const { trait: { id, req, tiers }, rank: n } of act) {
+            if (!Object.keys(req).some(k => matches(u.kind, k)) && !(u.kind === 'king' && ['guard', 'escort'].includes(id)))
+                continue;
+            const top = n === tiers.length;
+            if (top)
+                u.masteries.push(id);
+            switch (id) {
+                case 'pawn':
+                    buff(u, { hp: n, atk: n >> 1 });
+                    break;
+                case 'rook':
+                    buff(u, { hp: 2 * n, push: n >> 1 });
+                    break;
+                case 'knight':
+                    buff(u, { atk: n, haste: +(n >= 2) });
+                    break;
+                case 'bishop':
+                    buff(u, { hp: 2 * n, ward: n >= 2 });
+                    break;
+                case 'queen':
+                case 'rare':
+                    buff(u, { hp: n, atk: n, revive: top && id === 'rare' });
+                    break;
+                case 'guard':
+                    buff(u, { hp: 2 * n, revive: top });
+                    break;
+                case 'cannon':
+                case 'vanguard':
+                    buff(u, { atk: n });
+                    break;
+                case 'order':
+                    buff(u, { atk: n, hp: n * 2 });
+                    break;
+                case 'siege':
+                    buff(u, { atk: n });
+                    if (n >= 2)
+                        u.resistPush = (u.resistPush || 0) + 1;
+                    break;
+                case 'rank': if (top)
+                    u.scout = true;
+                case 'escort':
+                    buff(u, { hp: n, atk: +(n >= 2) });
+                    break;
+                case 'keep':
+                    buff(u, { hp: 3 * n });
+                    if (tower(u.kind)) {
+                        if (n >= 2)
+                            u.ext = 1;
+                        if (top)
+                            u.interval = 1;
+                    }
+                    break;
+                case 'star':
+                    buff(u, { hp: 2 * n, haste: +(n >= 2) });
+                    if (top)
+                        u.trailblazer = true;
+                    break;
+                case 'host':
+                    buff(u, { hp: n, atk: +(n >= 3), ward: top });
+                    break;
+            }
+        }
+    }
+    return act.map(z => [z.trait.id, z.rank]);
 }
 
-const traits={
- pawn:['步兵方阵','Phalanx',[3,6,9,12,16],{pawn:1},'每阶生命 +1，偶数阶攻击再 +1。满阶升变加 5 攻与盾。','+1 HP per tier, +1 ATK every two. Max promotions gain 5 ATK and a ward.'],
- rook:['双塔','Twin towers',[2,3,5,7],{rook:1},'每阶生命 +2，每两阶击退 +1。满阶溅射。','+2 HP per tier, +1 push every two. Max splash.'],
- knight:['奔袭','Cavalry',[2,4,6,8],{knight:1},'每阶攻击 +1，二阶间隔 −1。满阶击杀再动。','+1 ATK per tier. II reduces interval by 1. Max extra move on kill.'],
- bishop:['月祷','Choir',[2,3,4,6],{bishop:1},'每阶生命 +2，二阶圣盾。满阶每次行动为友军套盾。','+2 HP per tier. Ward at II. Max wards one friend after acting.'],
- queen:['并蒂','Twin roses',[2,3,4,5],{queen:1},'每阶攻击与生命 +1。满阶每击穿盾暴击。','+1 ATK and HP per tier. Max always crits through wards.'],
- guard:['王庭','Court',[2,3,5,7],{guard:1},'近卫和王每阶生命 +2。满阶复活一次。','Guards and king gain 2 HP per tier. Max revives once.'],
- cannon:['火药阵','Powder line',[2,3,5,7],{cannon:1},'每阶攻击 +1。满阶穿盾溅射。','+1 ATK per tier. Max piercing splash.'],
- order:['誓约骑团','Sacred order',[1,2,3,4],{knight:2,bishop:2},'骑士与主教每阶攻击 +1、生命 +2。满阶走法互通。','Knights and bishops gain 1 ATK and 2 HP per tier. Max shares moves.'],
- siege:['围城','Siege',[1,2,3,4],{rook:1,cannon:1},'车炮每阶攻击 +1，二阶抗推 +1。满阶破盾。','Rooks and cannons +1 ATK per tier, resist 1 push at II. Max pierces.'],
- escort:['随驾','Escort',[1,2,3,4],{guard:1,queen:1},'后、王和近卫每阶生命 +1，二阶攻击 +1。满阶击杀补盾。','Queens, king and guards gain 1 HP per tier, 1 ATK at II. Max wards on kill.'],
- rank:['步骑协同','Lancers',[1,2,3,4,5],{pawn:3,knight:1},'兵和骑士每阶生命 +1，二阶攻击 +1。满阶可前置。','Pawns and knights +1 HP per tier and +1 ATK at II. Max forward deployment.'],
- keep:['工事','Fort',[1,2,3,4],{building:1,guard:1},'建筑与近卫每阶生命 +3，二阶建筑射程 +1。满阶建筑每轮行动。','Buildings and guards gain 3 HP per tier. Towers gain 1 range at II. Max fires each round.'],
- rare:['异乡人','Pilgrims',[2,3,4,5],{rare:1},'奇兵每阶攻击与生命 +1。满阶复活一次。','Rares gain 1 ATK and HP per tier. Max revives once.'],
- star:['星盘','Astrolabe',[1,2,3,4],{bishop:1,cannon:1},'主教与炮每阶生命 +2，二阶间隔 −1。满阶可越河。','Bishops and cannons +2 HP per tier, −1 interval at II. Max crosses rivers.'],
- host:['阅兵','Muster',[8,12,16,20,25],{all:1},'全军每阶生命 +1，三阶攻击 +1。满阶开局圣盾。','Army +1 HP per tier and +1 ATK at III. Max starts warded.'],
- vanguard:['锋刃','Outriders',[1,2,3,4],{rook:1,knight:1,queen:1},'车、骑士与后每阶攻击 +1。满阶首击及之后每三击暴击。','Rooks, knights and queens +1 ATK per tier. Max crits on hits 1, 4, 7…']
-}
-const ranks=(r)=>[...r.trained,...r.laurels]
-const matches=(k,g)=>g==='all'||g==='building'&&tower(k)||g==='rare'&&isSpecial(k)||g==='pawn'&&pawn(k)||k===g
-function bonds(kinds,extra=[]){
- return Object.entries(traits).map(([id,[,,tiers,req]])=>{
-  const n=Math.min(...Object.keys(req).map(k=>Math.floor(kinds.filter(v=>matches(v,k)).length/req[k])))
-  const base=tiers.filter(v=>v<=n).length
-  const plus=extra.filter(k=>k===id).length
-  return {trait:{id,tiers,req},n,base,plus,rank:base?Math.min(tiers.length,base+plus):0}
- })
-}
-function formation(army,extra=[]){
- const act=bonds(army.map(u=>u.kind),extra).filter(q=>q.rank)
- for(const u of army){
-  u.masteries=[]
-  for(const {trait:{id,req,tiers},rank:n} of act){
-   if(!Object.keys(req).some(k=>matches(u.kind,k))&&!(u.kind==='king'&&['guard','escort'].includes(id)))continue
-   const top=n===tiers.length
-   if(top)u.masteries.push(id)
-   switch(id){
-    case 'pawn':buff(u,{hp:n,atk:n>>1});break
-    case 'rook':buff(u,{hp:2*n,push:n>>1});break
-    case 'knight':buff(u,{atk:n,haste:+(n>=2)});break
-    case 'bishop':buff(u,{hp:2*n,ward:n>=2});break
-    case 'queen':case 'rare':buff(u,{hp:n,atk:n,revive:top&&id==='rare'});break
-    case 'guard':buff(u,{hp:2*n,revive:top});break
-    case 'cannon':case 'vanguard':buff(u,{atk:n});break
-    case 'order':buff(u,{atk:n,hp:n*2});break
-    case 'siege':buff(u,{atk:n});if(n>=2)u.resistPush=(u.resistPush||0)+1;break
-    case 'rank':if(top)u.scout=true
-    case 'escort':buff(u,{hp:n,atk:+(n>=2)});break
-    case 'keep':buff(u,{hp:3*n});if(tower(u.kind)){if(n>=2)u.ext=1;if(top)u.interval=1}break
-    case 'star':buff(u,{hp:2*n,haste:+(n>=2)});if(top)u.trailblazer=true;break
-    case 'host':buff(u,{hp:n,atk:+(n>=3),ward:top});break
-   }
-  }
- }
- return act.map(z=>[z.trait.id,z.rank])
-}
 ;
 return { buff, traits, ranks, matches, bonds, formation }
 ;
@@ -473,65 +490,72 @@ const { shuffle }=$engine.model
 
 
 
-
-
-const tags=['purse','treasury','forge','temple','guild','caravan','fury','aegis','breath','trail','fogbell','ambush']
-
-
-const journey=()=>({skips:[],pending:[],freeRolls:0,rareCredit:false})
-
+const tags = ['purse', 'treasury', 'forge', 'temple', 'guild', 'caravan', 'fury', 'aegis', 'breath', 'trail', 'fogbell', 'ambush'];
+const journey = () => ({ skips: [], pending: [], freeRolls: 0, rareCredit: false });
 // Deterministic deck. Looking ahead, shopping and casting cannot change a tag.
 // Each floor's two offers are distinct, including on subsequent laps.
-function tagAt(seed,stage){
-  if(stage<1||!Number.isInteger(stage)||isBossStage(stage))return
-  const i=stage-1-Math.floor(stage/3)
-  const deck=shuffle({rng:seed^Math.imul(Math.floor(i/tags.length)+1,0x6a74052d)},tags)
-  return deck[i%tags.length]
+function tagAt(seed, stage) {
+    if (stage < 1 || !Number.isInteger(stage) || isBossStage(stage))
+        return;
+    const i = stage - 1 - Math.floor(stage / 3);
+    const deck = shuffle({ rng: seed ^ Math.imul(Math.floor(i / tags.length) + 1, 0x6a74052d) }, tags);
+    return deck[i % tags.length];
 }
-function canSkip(r){
-  return r.phase==='deploy'&&!r.board.boss&&!r.board.outcome&&!isBossStage(r.stage)
+function canSkip(r) {
+    return r.phase === 'deploy' && !r.board.boss && !r.board.outcome && !isBossStage(r.stage);
 }
-const purseGold=(stage)=>8+Math.min(5,Math.floor((stage-1)/6))
-const hasTag=(r,tag)=>r.journey.pending.includes(tag)
-function claimTag(r,tag){
-  const {journey:j}=r
-  j.skips.push(r.stage)
-  const king=r.roster[0]
-  switch(tag){
-    case 'purse':r.coins+=purseGold(r.stage);break
-    case 'forge':buff(king,{atk:1,hp:2});break
-    case 'temple':{
-      const injured=r.roster.slice().sort((a,b)=>a.maxHp-b.maxHp||a.id-b.id)
-      for(const u of injured.slice(0,3))buff(u,{hp:2})
-      break
+const purseGold = (stage) => 8 + Math.min(5, Math.floor((stage - 1) / 6));
+const hasTag = (r, tag) => r.journey.pending.includes(tag);
+function claimTag(r, tag) {
+    const { journey: j } = r;
+    j.skips.push(r.stage);
+    const king = r.roster[0];
+    switch (tag) {
+        case 'purse':
+            r.coins += purseGold(r.stage);
+            break;
+        case 'forge':
+            buff(king, { atk: 1, hp: 2 });
+            break;
+        case 'temple': {
+            const injured = r.roster.slice().sort((a, b) => a.maxHp - b.maxHp || a.id - b.id);
+            for (const u of injured.slice(0, 3))
+                buff(u, { hp: 2 });
+            break;
+        }
+        default: j.pending.push(tag);
     }
-    default:j.pending.push(tag)
-  }
 }
 // Combat tags remain active through deployment rebuilds and consecutive skips.
 // setup() starts with fresh roster clones. Bonuses never overwrite the roster.
-function applyTags(r,army){
-  for(const u of army){
-    if(hasTag(r,'fury'))buff(u,{atk:2})
-    if(hasTag(r,'aegis'))buff(u,{hp:3})
-    if(hasTag(r,'fogbell'))u.resistPush=(u.resistPush??0)+1
-    if(hasTag(r,'breath')&&u.kind==='king')buff(u,{revive:true,ward:true})
-    if(hasTag(r,'trail')){
-      u.push++
-      if(u.kind!=='king')u.scout=true
+function applyTags(r, army) {
+    for (const u of army) {
+        if (hasTag(r, 'fury'))
+            buff(u, { atk: 2 });
+        if (hasTag(r, 'aegis'))
+            buff(u, { hp: 3 });
+        if (hasTag(r, 'fogbell'))
+            u.resistPush = (u.resistPush ?? 0) + 1;
+        if (hasTag(r, 'breath') && u.kind === 'king')
+            buff(u, { revive: true, ward: true });
+        if (hasTag(r, 'trail')) {
+            u.push++;
+            if (u.kind !== 'king')
+                u.scout = true;
+        }
     }
-  }
 }
-function nextShop(r){
-  r.journey.freeRolls=hasTag(r,'guild')?3:0
-  r.journey.rareCredit=hasTag(r,'caravan')
-  if(hasTag(r,'guild')){
-    r.serviceOpen=true
-    r.dryShops=0
-    r.slotOffer=r.slots<5
-  }
-  r.journey.pending=[]
+function nextShop(r) {
+    r.journey.freeRolls = hasTag(r, 'guild') ? 3 : 0;
+    r.journey.rareCredit = hasTag(r, 'caravan');
+    if (hasTag(r, 'guild')) {
+        r.serviceOpen = true;
+        r.dryShops = 0;
+        r.slotOffer = r.slots < 5;
+    }
+    r.journey.pending = [];
 }
+
 ;
 return { tags, journey, tagAt, canSkip, purseGold, hasTag, claimTag, applyTags, nextShop }
 ;
@@ -541,63 +565,63 @@ const { tags, journey, tagAt, canSkip, purseGold, hasTag, claimTag, applyTags, n
 ;
 $engine.pieces=(()=>{
 ;
-
-
 const book = {
-king:['白王','King',1,6,2,1,0,'王步，阵亡或出界即败。','One step. Death or ejection ends the run.'],
-pawn:['兵','Pawn',1,2,1,1,2,'直进斜吃，首步可进二。白兵 2 血，升变可保留强化。','Advance, capture diagonally. White pawns have 2 HP and keep upgrades on promotion.'],
-knight:['骑士','Knight',2,2,2,1,5,'跳日字，可越过障碍。','Leaps 2+1 over obstacles.'],
-bishop:['主教','Bishop',1,2,2,1,4,'斜线滑行。','Slides diagonally.'],
-rook:['车','Rook',2,3,2,1,7,'沿横线或竖线滑行。','Slides straight.'],
-queen:['王后','Queen',2,3,2,1,10,'八方滑行。','Slides in all eight directions.'],
-cannon:['炮','Cannon',3,3,2,2,7,'直行，隔一枚棋子吃子。','Slides straight and captures over one piece.'],
-guard:['近卫','Guard',2,4,1,1,5,'斜走一格，开场保护相邻白王。','Steps diagonally. Wards an adjacent white king at the start.'],
-merlin:['梅林','Merlin',2,4,2,1,15,'斜行，每动为最近无盾友军套盾。','Slides diagonally. Wards a nearby friend each action.'],
-pretender:['假王','Decoy',2,5,2,1,12,'王步。开场召唤两个诱饵。','King steps. Summons two decoys.'],
-freepawn:['自由兵','Free pawn',2,4,1,1,10,'王步。算作兵，可升变。','King steps. Counts as a pawn and promotes.'],
-bomber:['火药客','Bomber',9,2,1,1,12,'王步。命中自爆，附近非王敌军受 3 伤。','King steps. Self-destructs on hit for 3 splash.'],
-turtle:['玄甲龟','Tortoise',2,9,2,2,13,'直走两格内，免推。','Up to 2 straight. Push immune.'],
-vampire:['血伯爵','Count',3,5,1,1,17,'斜行。命中回复 3。','Slides diagonally. Heals 3 on hit.'],
-hexer:['诅咒师','Hexer',2,4,1,1,14,'八方两格。削弱附近非首领敌军 1 攻。','Up to 2 in any direction. Weakens one nearby non-boss by 1 ATK.'],
-thief:['夜贼','Cutpurse',2,3,1,1,12,'马步。击杀掠得 2 金，单场至多 6 金。','Knight leaps. Steals 2 gold per kill, up to 6.'],
-smith:['锻甲师','Smith',2,6,2,1,13,'王步。每动使最近友军本场加 1 攻。','King steps. Adds 1 ATK to a nearby friend each action.'],
-frost:['霜车','Frost rook',2,5,2,2,16,'直行。命中推迟非首领下一次行动一轮。','Slides straight. Delays non-bosses by a round.'],
-firebird:['焰鸟','Firebird',3,4,2,1,16,'跳两格或王步，复活一次。','Jumps two or steps one. Revives once.'],
-griffin:['狮鹫','Griffin',3,5,1,2,17,'马步或斜走一步，免疫地形伤。','Knight leap or diagonal step. Immune to terrain damage.'],
-gold:['金将','Gold general',3,6,1,1,14,'除斜后方外走一步。抗推 +1。','One except back diagonally. Resists 1 push.'],
-dragon:['龙王','Dragon',3,4,1,1,18,'直线滑行或斜走一步。','Slides straight or steps diagonally.'],
-elephant:['战象','Elephant',4,6,2,3,15,'斜跳两格或直走一步。','Leaps two diagonally or steps straight.'],
-hopper:['跳虫','Hopper',3,4,1,1,12,'王步，或沿八方向跳至首个障碍后一格。','King steps or jumps just past the first hurdle.'],
-rider:['夜骑','Nightrider',3,4,2,2,16,'沿同一方向连续跳马步。','Repeats knight leaps along a single ray.'],
-hunter:['猎手','Hunter',3,4,1,1,15,'王步，距离两格时可原地射击。','King steps. Can shoot from distance 2.'],
-gambler:['赌徒','Gambler',3,4,1,1,13,'斜滑或直走一步。随机造成 1 至双倍攻击伤害。','Slides diagonally or steps straight. Rolls 1 to twice ATK.'],
-delver:['掘地者','Delver',3,5,1,2,16,'直跳两格或王步，可跨线布阵。','Jumps two straight or steps one. Can deploy anywhere.'],
-mortar:['星陨臼炮','Mortar',4,6,3,0,16,'固定建筑，射程 2–6，半伤溅射。','Building. Range 2–6 and half splash damage.'],
-repeater:['月弦连弩','Repeater',2,5,1,0,16,'建筑，射程 4，连续锁定每次多 1 伤，最多 +5。','Building. Range 4. Each consecutive hit adds 1, up to 5.'],
-iceTower:['冰棱塔','Ice spire',2,7,2,0,14,'建筑，射程 5，命中延迟非首领行动一轮。','Building. Range 5. Delays non-bosses by a round.'],
-reaper:['镰卫','Reaper',5,5,2,1,19,'八方两格，半伤溅射。','Slides up to 2. Half splash.'],
-falcon:['猎隼','Falcon',3,3,1,2,17,'马步或三加一。首击及之后每三击穿盾暴击。','Leaps 2+1 or 3+1. Piercing crit on hits 1, 4, 7…'],
-lamp:['引灯人','Lamplighter',2,5,1,1,14,'斜行。熄灭最近非首领敌军的盾。','Slides diagonally. Strips a nearby non-boss ward.'],
-clock:['司时者','Timekeeper',2,5,1,1,14,'直走一步或斜跳两格。缩短友军至少两轮的冷却一轮。','Steps straight or leaps two diagonally. Shortens a cooldown of 2+ by one.'],
-alchemist:['炼金师','Alchemist',3,5,1,1,16,'王步。命中使目标易伤，此后每击多受 2 伤。','King steps. Exposes the target to 2 extra damage per hit.'],
-herald:['军旗官','Herald',3,6,1,1,16,'直走两格内。击杀使两名友军加 1 攻并回复 2。','Up to 2 straight. Kills give two friends 1 ATK and heal 2.'],
-wisp:['招魂使','Soul caller',3,4,1,2,16,'斜行。击杀在起点召兵，每场两次。','Slides diagonally. After a kill raises a pawn at origin, twice.'],
-mason:['筑垒师','Mason',2,7,1,1,14,'王步。修复一座建筑 3 点并套盾，否则自愈 1。','King steps. Repairs a tower for 3 and wards it, otherwise heals 1.'],
-judge:['裁决者','Arbiter',3,6,1,2,18,'直走两格内或斜走一步。附加目标最大生命四分之一的伤害，最多 6。','Up to 2 straight or 1 diagonal. Adds 25% max HP damage up to 6.'],
-astra:['星轨龙','Astral wyrm',5,8,2,2,0,'八向三格及马步。穿盾，命中时对附近两枚非王敌棋各造成 3 伤。','Slides up to 3 or leaps like a knight. Pierces and arcs 3 damage to up to two nearby non-royals.'],
-warden:['引魂圣使','Soul keeper',3,7,1,1,0,'斜线或王步。开战时若在场，赐白王一次半血复活，不叠加。','Diagonal slide or king step. At battle start grants the white king one extra revival, once per army.'],
-ram:['破阵将','Breach marshal',5,10,2,3,0,'沿直线四格内或斜行一步。攻击免推或抗推目标额外造成 6 伤。','Slides up to 4 orthogonally or steps diagonally. +6 damage to anchored or push-resistant targets.'],
-sunbow:['蚀日弩台','Eclipse ballista',4,7,2,0,0,'建筑，射程 2–8。每隔两格多 1 攻，穿透圣盾。','Building. Range 2–8, pierces wards and deals 1 extra damage per 2 squares.'],
-seraph:['晨翼骑士','Dawn rider',4,8,1,2,0,'马步和王步。击杀后为最虚弱的两名友军回复 3 并套盾。','Knight leaps and king steps. Kills heal the two most injured allies by 3 and grant wards.'],
-colossus:['山脊巨像','Peak colossus',8,40,2,2,0,'占 2×2 格，免推。每两轮移一步，命中时全额震伤周围非王敌军。','A 2×2 giant immune to push. Steps every two rounds. Full splash to adjacent non-royal enemies.'],
-ossuary:['不朽骨侯','Marrow lord',6,11,1,2,0,'骑士跳或王步。每战两次半血复活，每次复活召两名小骨卫。骨卫不再分裂。','Knight leaps or king steps. Revives twice per battle at half health. Each revival summons two smaller, mortal bone guards.'],
-shade:['无月刺客','Moonless blade',5,8,1,1,0,'王后滑行。前 3 轮无法被锁定且攻击必定穿盾暴击，之后可被锁定。','Queen slides. Untargetable with piercing criticals for the first 3 rounds. Vulnerable from round 4.']
+    king: ['白王', 'King', 1, 6, 2, 1, 0, '王步，阵亡或出界即败。', 'One step. Death or ejection ends the run.'],
+    pawn: ['兵', 'Pawn', 1, 2, 1, 1, 2, '直进斜吃，首步可进二。白兵 2 血，升变可保留强化。', 'Advance, capture diagonally. White pawns have 2 HP and keep upgrades on promotion.'],
+    knight: ['骑士', 'Knight', 2, 2, 2, 1, 5, '跳日字，可越过障碍。', 'Leaps 2+1 over obstacles.'],
+    bishop: ['主教', 'Bishop', 1, 2, 2, 1, 4, '斜线滑行。', 'Slides diagonally.'],
+    rook: ['车', 'Rook', 2, 3, 2, 1, 7, '沿横线或竖线滑行。', 'Slides straight.'],
+    queen: ['王后', 'Queen', 2, 3, 2, 1, 10, '八方滑行。', 'Slides in all eight directions.'],
+    cannon: ['炮', 'Cannon', 3, 3, 2, 2, 7, '直行，隔一枚棋子吃子。', 'Slides straight and captures over one piece.'],
+    guard: ['近卫', 'Guard', 2, 4, 1, 1, 5, '斜走一格，开场保护相邻白王。', 'Steps diagonally. Wards an adjacent white king at the start.'],
+    merlin: ['梅林', 'Merlin', 2, 4, 2, 1, 15, '斜行，每动为最近无盾友军套盾。', 'Slides diagonally. Wards a nearby friend each action.'],
+    pretender: ['假王', 'Decoy', 2, 5, 2, 1, 12, '王步。开场召唤两个诱饵。', 'King steps. Summons two decoys.'],
+    freepawn: ['自由兵', 'Free pawn', 2, 4, 1, 1, 10, '王步。算作兵，可升变。', 'King steps. Counts as a pawn and promotes.'],
+    bomber: ['火药客', 'Bomber', 9, 2, 1, 1, 12, '王步。命中自爆，附近非王敌军受 3 伤。', 'King steps. Self-destructs on hit for 3 splash.'],
+    turtle: ['玄甲龟', 'Tortoise', 2, 9, 2, 2, 13, '直走两格内，免推。', 'Up to 2 straight. Push immune.'],
+    vampire: ['血伯爵', 'Count', 3, 5, 1, 1, 17, '斜行。命中回复 3。', 'Slides diagonally. Heals 3 on hit.'],
+    hexer: ['诅咒师', 'Hexer', 2, 4, 1, 1, 14, '八方两格。削弱附近非首领敌军 1 攻。', 'Up to 2 in any direction. Weakens one nearby non-boss by 1 ATK.'],
+    thief: ['夜贼', 'Cutpurse', 2, 3, 1, 1, 12, '马步。击杀掠得 2 金，单场至多 6 金。', 'Knight leaps. Steals 2 gold per kill, up to 6.'],
+    smith: ['锻甲师', 'Smith', 2, 6, 2, 1, 13, '王步。每动使最近友军本场加 1 攻。', 'King steps. Adds 1 ATK to a nearby friend each action.'],
+    frost: ['霜车', 'Frost rook', 2, 5, 2, 2, 16, '直行。命中推迟非首领下一次行动一轮。', 'Slides straight. Delays non-bosses by a round.'],
+    firebird: ['焰鸟', 'Firebird', 3, 4, 2, 1, 16, '跳两格或王步，复活一次。', 'Jumps two or steps one. Revives once.'],
+    griffin: ['狮鹫', 'Griffin', 3, 5, 1, 2, 17, '马步或斜走一步，免疫地形伤。', 'Knight leap or diagonal step. Immune to terrain damage.'],
+    gold: ['金将', 'Gold general', 3, 6, 1, 1, 14, '除斜后方外走一步。抗推 +1。', 'One except back diagonally. Resists 1 push.'],
+    dragon: ['龙王', 'Dragon', 3, 4, 1, 1, 18, '直线滑行或斜走一步。', 'Slides straight or steps diagonally.'],
+    elephant: ['战象', 'Elephant', 4, 6, 2, 3, 15, '斜跳两格或直走一步。', 'Leaps two diagonally or steps straight.'],
+    hopper: ['跳虫', 'Hopper', 3, 4, 1, 1, 12, '王步，或沿八方向跳至首个障碍后一格。', 'King steps or jumps just past the first hurdle.'],
+    rider: ['夜骑', 'Nightrider', 3, 4, 2, 2, 16, '沿同一方向连续跳马步。', 'Repeats knight leaps along a single ray.'],
+    hunter: ['猎手', 'Hunter', 3, 4, 1, 1, 15, '王步，距离两格时可原地射击。', 'King steps. Can shoot from distance 2.'],
+    gambler: ['赌徒', 'Gambler', 3, 4, 1, 1, 13, '斜滑或直走一步。随机造成 1 至双倍攻击伤害。', 'Slides diagonally or steps straight. Rolls 1 to twice ATK.'],
+    delver: ['掘地者', 'Delver', 3, 5, 1, 2, 16, '直跳两格或王步，可跨线布阵。', 'Jumps two straight or steps one. Can deploy anywhere.'],
+    mortar: ['星陨臼炮', 'Mortar', 4, 6, 3, 0, 16, '固定建筑，射程 2–6，半伤溅射。', 'Building. Range 2–6 and half splash damage.'],
+    repeater: ['月弦连弩', 'Repeater', 2, 5, 1, 0, 16, '建筑，射程 4，连续锁定每次多 1 伤，最多 +5。', 'Building. Range 4. Each consecutive hit adds 1, up to 5.'],
+    iceTower: ['冰棱塔', 'Ice spire', 2, 7, 2, 0, 14, '建筑，射程 5，命中延迟非首领行动一轮。', 'Building. Range 5. Delays non-bosses by a round.'],
+    reaper: ['镰卫', 'Reaper', 5, 5, 2, 1, 19, '八方两格，半伤溅射。', 'Slides up to 2. Half splash.'],
+    falcon: ['猎隼', 'Falcon', 3, 3, 1, 2, 17, '马步或三加一。首击及之后每三击穿盾暴击。', 'Leaps 2+1 or 3+1. Piercing crit on hits 1, 4, 7…'],
+    lamp: ['引灯人', 'Lamplighter', 2, 5, 1, 1, 14, '斜行。熄灭最近非首领敌军的盾。', 'Slides diagonally. Strips a nearby non-boss ward.'],
+    clock: ['司时者', 'Timekeeper', 2, 5, 1, 1, 14, '直走一步或斜跳两格。缩短友军至少两轮的冷却一轮。', 'Steps straight or leaps two diagonally. Shortens a cooldown of 2+ by one.'],
+    alchemist: ['炼金师', 'Alchemist', 3, 5, 1, 1, 16, '王步。命中使目标易伤，此后每击多受 2 伤。', 'King steps. Exposes the target to 2 extra damage per hit.'],
+    herald: ['军旗官', 'Herald', 3, 6, 1, 1, 16, '直走两格内。击杀使两名友军加 1 攻并回复 2。', 'Up to 2 straight. Kills give two friends 1 ATK and heal 2.'],
+    wisp: ['招魂使', 'Soul caller', 3, 4, 1, 2, 16, '斜行。击杀在起点召兵，每场两次。', 'Slides diagonally. After a kill raises a pawn at origin, twice.'],
+    mason: ['筑垒师', 'Mason', 2, 7, 1, 1, 14, '王步。修复一座建筑 3 点并套盾，否则自愈 1。', 'King steps. Repairs a tower for 3 and wards it, otherwise heals 1.'],
+    judge: ['裁决者', 'Arbiter', 3, 6, 1, 2, 18, '直走两格内或斜走一步。附加目标最大生命四分之一的伤害，最多 6。', 'Up to 2 straight or 1 diagonal. Adds 25% max HP damage up to 6.'],
+    astra: ['星轨龙', 'Astral wyrm', 5, 8, 2, 2, 0, '八向三格及马步。穿盾，命中时对附近两枚非王敌棋各造成 3 伤。', 'Slides up to 3 or leaps like a knight. Pierces and arcs 3 damage to up to two nearby non-royals.'],
+    warden: ['引魂圣使', 'Soul keeper', 3, 7, 1, 1, 0, '斜线或王步。开战时若在场，赐白王一次半血复活，不叠加。', 'Diagonal slide or king step. At battle start grants the white king one extra revival, once per army.'],
+    ram: ['破阵将', 'Breach marshal', 5, 10, 2, 3, 0, '沿直线四格内或斜行一步。攻击免推或抗推目标额外造成 6 伤。', 'Slides up to 4 orthogonally or steps diagonally. +6 damage to anchored or push-resistant targets.'],
+    sunbow: ['蚀日弩台', 'Eclipse ballista', 4, 7, 2, 0, 0, '建筑，射程 2–8。每隔两格多 1 攻，穿透圣盾。', 'Building. Range 2–8, pierces wards and deals 1 extra damage per 2 squares.'],
+    seraph: ['晨翼骑士', 'Dawn rider', 4, 8, 1, 2, 0, '马步和王步。击杀后为最虚弱的两名友军回复 3 并套盾。', 'Knight leaps and king steps. Kills heal the two most injured allies by 3 and grant wards.'],
+    colossus: ['山脊巨像', 'Peak colossus', 8, 40, 2, 2, 0, '占 2×2 格，免推。每两轮移一步，命中时全额震伤周围非王敌军。', 'A 2×2 giant immune to push. Steps every two rounds. Full splash to adjacent non-royal enemies.'],
+    ossuary: ['不朽骨侯', 'Marrow lord', 6, 11, 1, 2, 0, '骑士跳或王步。每战两次半血复活，每次复活召两名小骨卫。骨卫不再分裂。', 'Knight leaps or king steps. Revives twice per battle at half health. Each revival summons two smaller, mortal bone guards.'],
+    shade: ['无月刺客', 'Moonless blade', 5, 8, 1, 1, 0, '王后滑行。前 3 轮无法被锁定且攻击必定穿盾暴击，之后可被锁定。', 'Queen slides. Untargetable with piercing criticals for the first 3 rounds. Vulnerable from round 4.']
+};
+function unit(id, kind, side, x = 0, y = 0) {
+    let [, , atk, hp, interval, push] = book[kind];
+    if (kind === 'pawn' && side !== 'ally')
+        hp = 1;
+    return { id, kind, side, x, y, ...(kind === 'colossus' ? { w: 2, fixed: true } : {}), atk, hp, maxHp: hp, interval, push, level: 1, elite: 0, revives: 0, ready: 1 };
 }
-function unit(id,kind,side,x=0,y=0){
- let [,,atk,hp,interval,push]=book[kind]
- if(kind==='pawn'&&side!=='ally')hp=1
- return {id,kind,side,x,y,...(kind==='colossus'?{w:2,fixed:true}:{}),atk,hp,maxHp:hp,interval,push,level:1,elite:0,revives:0,ready:1}
-}
+
 ;
 return { book, unit }
 ;
@@ -607,34 +631,32 @@ const { book, unit }=$engine.pieces
 ;
 $engine.grid=(()=>{
 ;
-
-const {max,abs}=Math
-const pt=(x,y)=>({x,y})
-const key=(p)=>p.x+p.y*16
-const dist=(a,b)=>max(abs(a.x-b.x),abs(a.y-b.y))
-const taxi=(a,b)=>abs(a.x-b.x)+abs(a.y-b.y)
-const lines=[[1,0],[0,1],[-1,0],[0,-1]],slants=[[1,1],[1,-1],[-1,-1],[-1,1]],all=[...lines,...slants],jumps=[[2,1],[1,2],[-2,1],[-1,2],[2,-1],[1,-2],[-2,-1],[-1,-2]]
-const inside=(b,x,y,w=1)=>x>=0&&y>=0&&x+w<=b.width&&y+w<=b.height
-const tile=(b,x,y)=>b.tiles.find(o=>o.x===x&&o.y===y)?.type
-const spots=(u,x=u.x,y=u.y)=>u.w===2?[pt(x,y),pt(x+1,y),pt(x,y+1),pt(x+1,y+1)]:[pt(x,y)]
-const atXY=(b,x,y,except)=>b.units.find(o=>o!==except&&(o.w===2?x>=o.x&&x<=o.x+1&&y>=o.y&&y<=o.y+1:o.x===x&&o.y===y))
-const at=(b,p)=>atXY(b,p.x,p.y),find=(b,id)=>b.units.find(u=>u.id===id)
-const living=(b,u)=>!!u&&u.hp>0&&b.units.includes(u)
-const open=(b,x,y,except)=>inside(b,x,y)&&tile(b,x,y)!=='wall'&&!atXY(b,x,y,except)
-const half=(b)=>Math.floor(b.height/2)
-const hidden=(b,u)=>!!u&&b.fog&&b.round===0&&u.side==='enemy'&&!u.boss&&u.y<half(b)-1
-const royal=(u)=>!!u.boss||u.kind==='king'
-const veil=(b,u)=>(u.veil||0)>=max(1,b.round)
-const side=(b,s)=>b.units.filter(u=>u.side===s)
-const has=(r,k)=>r.seals.includes(k)
-function cells(b,s='all'){
- let list=[]
- for(let y=s==='ally'?half(b):0;y<(s==='enemy'?half(b):b.height);y++)for(let x=0;x<b.width;x++)list.push({x,y})
- return list
+const { max, abs } = Math;
+const pt = (x, y) => ({ x, y });
+const key = (p) => p.x + p.y * 16;
+const dist = (a, b) => max(abs(a.x - b.x), abs(a.y - b.y));
+const taxi = (a, b) => abs(a.x - b.x) + abs(a.y - b.y);
+const lines = [[1, 0], [0, 1], [-1, 0], [0, -1]], slants = [[1, 1], [1, -1], [-1, -1], [-1, 1]], all = [...lines, ...slants], jumps = [[2, 1], [1, 2], [-2, 1], [-1, 2], [2, -1], [1, -2], [-2, -1], [-1, -2]];
+const inside = (b, x, y, w = 1) => x >= 0 && y >= 0 && x + w <= b.width && y + w <= b.height;
+const tile = (b, x, y) => b.tiles.find(o => o.x === x && o.y === y)?.type;
+const spots = (u, x = u.x, y = u.y) => u.w === 2 ? [pt(x, y), pt(x + 1, y), pt(x, y + 1), pt(x + 1, y + 1)] : [pt(x, y)];
+const atXY = (b, x, y, except) => b.units.find(o => o !== except && (o.w === 2 ? x >= o.x && x <= o.x + 1 && y >= o.y && y <= o.y + 1 : o.x === x && o.y === y));
+const at = (b, p) => atXY(b, p.x, p.y), find = (b, id) => b.units.find(u => u.id === id);
+const living = (b, u) => !!u && u.hp > 0 && b.units.includes(u);
+const open = (b, x, y, except) => inside(b, x, y) && tile(b, x, y) !== 'wall' && !atXY(b, x, y, except);
+const half = (b) => Math.floor(b.height / 2);
+const hidden = (b, u) => !!u && b.fog && b.round === 0 && u.side === 'enemy' && !u.boss && u.y < half(b) - 1;
+const royal = (u) => !!u.boss || u.kind === 'king';
+const veil = (b, u) => (u.veil || 0) >= max(1, b.round);
+const side = (b, s) => b.units.filter(u => u.side === s);
+const has = (r, k) => r.seals.includes(k);
+function cells(b, s = 'all') {
+    let list = [];
+    for (let y = s === 'ally' ? half(b) : 0; y < (s === 'enemy' ? half(b) : b.height); y++)
+        for (let x = 0; x < b.width; x++)
+            list.push({ x, y });
+    return list;
 }
-
-
-
 
 ;
 return { pt, key, dist, taxi, lines, inside, tile, spots, atXY, at, living, open, half, hidden, royal, veil, side, has, cells, all, slants, jumps, find }
@@ -660,81 +682,93 @@ const { unit }=$engine.pieces
 
 
 
-
-
-const rareCap=(r)=>r.rareSlots??3
-const canExpand=(r)=>rareCap(r)<5&&floor(r)>=(rareCap(r)===3?5:7)
-const expansionFee=(r)=>rareCap(r)===3?10:16
+const rareCap = (r) => r.rareSlots ?? 3;
+const canExpand = (r) => rareCap(r) < 5 && floor(r) >= (rareCap(r) === 3 ? 5 : 7);
+const expansionFee = (r) => rareCap(r) === 3 ? 10 : 16;
 // Roster size limits recruits. Footprint separately limits actual occupied cells.
-const footprint=(army)=>army.reduce((n,u)=>n+(u.w===2?4:1),0)
-function reflow(r,army){
- const taken=new Set()
- const free=cells(r,'ally')
- const bodies=[...army].sort((a,b)=>(b.w||1)-(a.w||1))
- for(const u of bodies){
-  const w=u.w||1
-  const fits=(q)=>inside(r,q.x,q.y,w)&&q.y>=half(r)&&spots(u,q.x,q.y).every(p=>!taken.has(key(p)))
-  let z=u
-  if(!fits(u)){
-   z=free.filter(fits).sort((a,b)=>taxi(a,u)-taxi(b,u)||Math.abs(a.y-u.y)-Math.abs(b.y-u.y))[0]
-   if(!z)return false
-   u.x=z.x;u.y=z.y
-  }
-  for(const p of spots(u))taken.add(key(p))
- }
- return true
+const footprint = (army) => army.reduce((n, u) => n + (u.w === 2 ? 4 : 1), 0);
+function reflow(r, army) {
+    const taken = new Set();
+    const free = cells(r, 'ally');
+    const bodies = [...army].sort((a, b) => (b.w || 1) - (a.w || 1));
+    for (const u of bodies) {
+        const w = u.w || 1;
+        const fits = (q) => inside(r, q.x, q.y, w) && q.y >= half(r) && spots(u, q.x, q.y).every(p => !taken.has(key(p)));
+        let z = u;
+        if (!fits(u)) {
+            z = free.filter(fits).sort((a, b) => taxi(a, u) - taxi(b, u) || Math.abs(a.y - u.y) - Math.abs(b.y - u.y))[0];
+            if (!z)
+                return false;
+            u.x = z.x;
+            u.y = z.y;
+        }
+        for (const p of spots(u))
+            taken.add(key(p));
+    }
+    return true;
 }
-const canHire=(r,k)=>k!=='king'&&r.roster.length<r.capacity&&footprint(r.roster)+(k==='colossus'?4:1)<=r.width*half(r)&&(!isSpecial(k)||specialCount(r.roster)<rareCap(r))
-function addUnit(r,k){
- if(!canHire(r,k))return false
- const used=new Set(r.roster.flatMap(u=>spots(u).map(key)))
- const free=cells(r,'ally').filter(z=>!used.has(key(z)))
- const y=pawn(k)||k==='colossus'?half(r):tower(k)?r.height-1:half(r)+1
- const p=free.sort((a,b)=>Math.abs(a.y-y)*8+Math.abs(a.x-r.width/2)-Math.abs(b.y-y)*8-Math.abs(b.x-r.width/2))[0]
- if(!p)return false
- const u=unit(r.nextId,k,'ally',p.x,p.y)
- if(floor(r)>=5)buff(u,{hp:1})
- if(floor(r)>=7)buff(u,{hp:1,atk:1})
- const next=[...r.roster.map(v=>({...v})),u]
- if(!reflow(r,next))return false
- r.nextId++
- r.roster=next
- return true
+const canHire = (r, k) => k !== 'king' && r.roster.length < r.capacity && footprint(r.roster) + (k === 'colossus' ? 4 : 1) <= r.width * half(r) && (!isSpecial(k) || specialCount(r.roster) < rareCap(r));
+function addUnit(r, k) {
+    if (!canHire(r, k))
+        return false;
+    const used = new Set(r.roster.flatMap(u => spots(u).map(key)));
+    const free = cells(r, 'ally').filter(z => !used.has(key(z)));
+    const y = pawn(k) || k === 'colossus' ? half(r) : tower(k) ? r.height - 1 : half(r) + 1;
+    const p = free.sort((a, b) => Math.abs(a.y - y) * 8 + Math.abs(a.x - r.width / 2) - Math.abs(b.y - y) * 8 - Math.abs(b.x - r.width / 2))[0];
+    if (!p)
+        return false;
+    const u = unit(r.nextId, k, 'ally', p.x, p.y);
+    if (floor(r) >= 5)
+        buff(u, { hp: 1 });
+    if (floor(r) >= 7)
+        buff(u, { hp: 1, atk: 1 });
+    const next = [...r.roster.map(v => ({ ...v })), u];
+    if (!reflow(r, next))
+        return false;
+    r.nextId++;
+    r.roster = next;
+    return true;
 }
 // Combat only removes board clones. These explicit choices may edit the roster.
-function retire(r,id){
- const i=r.roster.findIndex(u=>u.id===id)
- if(i<=0||id===1||r.roster[i].kind==='king')return false
- if(r.roster[i].kind==='knight')r.ousted=true
- r.roster.splice(i,1)
- return true
+function retire(r, id) {
+    const i = r.roster.findIndex(u => u.id === id);
+    if (i <= 0 || id === 1 || r.roster[i].kind === 'king')
+        return false;
+    if (r.roster[i].kind === 'knight')
+        r.ousted = true;
+    r.roster.splice(i, 1);
+    return true;
 }
-function rankUp(u){
- if(!canElite(u.kind)||u.elite>=3)return false
- u.level++
- u.elite++
- buff(u,{atk:u.elite===3?3:1,hp:u.elite*2+1,haste:u.elite===2?1:0})
- return true
+function rankUp(u) {
+    if (!canElite(u.kind) || u.elite >= 3)
+        return false;
+    u.level++;
+    u.elite++;
+    buff(u, { atk: u.elite === 3 ? 3 : 1, hp: u.elite * 2 + 1, haste: u.elite === 2 ? 1 : 0 });
+    return true;
 }
-const promotionFee=(u)=>(u.kind==='pawn'?[3,6,10]:u.kind==='king'?[6,10,17]:[7,12,19])[u.elite]??Infinity
-function regiment(r,k){
- return r.roster.filter(v=>v.kind===k&&v.kind!=='king'&&!isSpecial(v.kind))
+const promotionFee = (u) => (u.kind === 'pawn' ? [3, 6, 10] : u.kind === 'king' ? [6, 10, 17] : [7, 12, 19])[u.elite] ?? Infinity;
+function regiment(r, k) {
+    return r.roster.filter(v => v.kind === k && v.kind !== 'king' && !isSpecial(v.kind));
 }
-function groupPrice(r,k){
- const group=regiment(r,k)
- if(group.length<2)return Infinity
- return 3+group.reduce((n,u)=>n+(u.kind==='pawn'?2:3)+Math.min(3,Math.floor((u.level-1)/4)),0)
+function groupPrice(r, k) {
+    const group = regiment(r, k);
+    if (group.length < 2)
+        return Infinity;
+    return 3 + group.reduce((n, u) => n + (u.kind === 'pawn' ? 2 : 3) + Math.min(3, Math.floor((u.level - 1) / 4)), 0);
 }
-function groupTrain(r,k){
- const price=groupPrice(r,k)
- if(!k||r.coins<price)return false
- r.coins-=price
- for(const v of regiment(r,k)){
-  buff(v,{atk:1,hp:v.kind==='pawn'?3:2})
-  v.level++
- }
- return true
+function groupTrain(r, k) {
+    const price = groupPrice(r, k);
+    if (!k || r.coins < price)
+        return false;
+    r.coins -= price;
+    for (const v of regiment(r, k)) {
+        buff(v, { atk: 1, hp: v.kind === 'pawn' ? 3 : 2 });
+        v.level++;
+    }
+    return true;
 }
+
 ;
 return { rareCap, canExpand, expansionFee, footprint, reflow, canHire, addUnit, retire, rankUp, promotionFee, regiment, groupPrice, groupTrain }
 ;
@@ -759,138 +793,225 @@ const { addUnit, canHire, rareCap, retire, canExpand, expansionFee, groupPrice, 
 
 
 
-
-
-const events=['anvil','spring','joust','mimic','crypt','engineer','bazaar','academy','ferryman','tavern','guild','comet','bloodmoon','glass','mercy','cinder','blizzard','guest','embassy','militia','pension','siegecamp']
-const pacts=['blood','mistice','ashes','blight','garrison','hunt']
-
-
-
-
-function eventAt(seed,stage){
-  if(stage<4||isBossStage(stage))return
-  const f=floor({stage})
-  const pos=pick({rng:seed^Math.imul(f,0x34a78f2b)},[1,2])
-  if(node({stage})!==pos)return
-  const lap=cycle(f)
-  const deck={rng:seed^Math.imul(lap+1,0x239f139)}
-  const regular=shuffle(deck,events.slice(0,12)).slice(0,4)
-  const twists=shuffle(deck,events.slice(12).filter(k=>k!=='guest'&&k!=='embassy')).slice(0,3)
-  const early=shuffle(deck,[...regular.slice(0,2),...twists.slice(0,1)])
-  const late=shuffle(deck,[...regular.slice(2),...twists.slice(1),pick(deck,['guest','embassy'])])
-  const idx=(f-1)%9
-  if(idx===0)return pick({rng:seed^Math.imul(f,137)},events)
-  return [...early,...late][idx-1]
+const events = ['anvil', 'spring', 'joust', 'mimic', 'crypt', 'engineer', 'bazaar', 'academy', 'ferryman', 'tavern', 'guild', 'comet', 'bloodmoon', 'glass', 'mercy', 'cinder', 'blizzard', 'guest', 'embassy', 'militia', 'pension', 'siegecamp'];
+const pacts = ['blood', 'mistice', 'ashes', 'blight', 'garrison', 'hunt'];
+function eventAt(seed, stage) {
+    if (stage < 4 || isBossStage(stage))
+        return;
+    const f = floor({ stage });
+    const pos = pick({ rng: seed ^ Math.imul(f, 0x34a78f2b) }, [1, 2]);
+    if (node({ stage }) !== pos)
+        return;
+    const lap = cycle(f);
+    const deck = { rng: seed ^ Math.imul(lap + 1, 0x239f139) };
+    const regular = shuffle(deck, events.slice(0, 12)).slice(0, 4);
+    const twists = shuffle(deck, events.slice(12).filter(k => k !== 'guest' && k !== 'embassy')).slice(0, 3);
+    const early = shuffle(deck, [...regular.slice(0, 2), ...twists.slice(0, 1)]);
+    const late = shuffle(deck, [...regular.slice(2), ...twists.slice(1), pick(deck, ['guest', 'embassy'])]);
+    const idx = (f - 1) % 9;
+    if (idx === 0)
+        return pick({ rng: seed ^ Math.imul(f, 137) }, events);
+    return [...early, ...late][idx - 1];
 }
 // Each choice is computed from the current permanent army and current stock.
 // No future rolls can be inspected by opening or dismissing a menu.
-function eligibleBond(r){
-  const active=bonds(r.roster.map(u=>u.kind),ranks(r)).filter(z=>z.rank>0&&z.rank<z.trait.tiers.length)
-  return active.length?pick({rng:r.seed^r.stage^0x122bffe},active).trait.id:undefined
+function eligibleBond(r) {
+    const active = bonds(r.roster.map(u => u.kind), ranks(r)).filter(z => z.rank > 0 && z.rank < z.trait.tiers.length);
+    return active.length ? pick({ rng: r.seed ^ r.stage ^ 0x122bffe }, active).trait.id : undefined;
 }
-
-
-function deals(r,k){
-  const list=r.roster
-  const pickStat=(fn)=>[...list].sort((u,v)=>fn(v)-fn(u)||u.id-v.id)[0]
-  const attacker=pickStat(u=>u.atk)
-  const fragile=pickStat(u=>-u.maxHp)
-  const rare=list.find(u=>isSpecial(u.kind))
-  const quick=pickStat(u=>u.interval)
-  const pusher=list.find(u=>u.push<5)
-  const unwarded=list.find(u=>!u.ward)
-  const bond=eligibleBond(r)
-  const deal=(boon,price,amount,target,ok=true)=>({boon,price,amount,target,enabled:ok&&price<=r.coins})
-  const gold=(amount)=>deal('gold',0,amount)
-  const cohort=[...list].filter(u=>u.kind!=='king'&&!isSpecial(u.kind)).sort((a,b)=>regiment(r,b.kind).length-regiment(r,a.kind).length)[0]
-  const exited=list.slice(1).filter(u=>!isSpecial(u.kind)).sort((a,b)=>a.level-b.level||a.maxHp-b.maxHp||a.id-b.id)[0]
-  const arrivals=visitor(r)
-  switch(k){
-    case 'bloodmoon':return [deal('bloody',0,6),deal('bless',0,2,fragile)]
-    case 'glass':return [deal('glass',0,3,attacker,attacker.maxHp>2),deal('armor',0,2,fragile)]
-    case 'mercy':return [deal('peace',0,0,list[0]),gold(3)]
-    case 'cinder':return [deal('ashes',0,8),deal('ward',2,1,unwarded,!!unwarded)]
-    case 'blizzard':return [deal('blight',0,4),deal('tune',4,2,rare??attacker)]
-    case 'guest':return [deal('guest',0,1,undefined,canHire(r,arrivals)),gold(5)]
-    case 'embassy':return [deal('visa',Math.max(0,expansionFee(r)-4),1,undefined,canExpand(r)),deal('service',0,3)]
-    case 'militia':return [deal('group',groupPrice(r,cohort?.kind),regiment(r,cohort?.kind).length,cohort,!!cohort),deal('sharpen',0,1,attacker)]
-    case 'pension':return [deal('pension',0,8,exited,!!exited),gold(2)]
-    case 'siegecamp':return [deal('siegecamp',0,3,attacker),deal('armor',0,2,list[0])]
-    case 'anvil':return [deal('sharpen',5,2,attacker),deal('armor',0,2,fragile)]
-    case 'spring':return [deal('king',4,4,list[0]),deal('sharpen',0,1,fragile)]
-    case 'joust':return [deal('speed',3,1,quick,quick.interval>1),pusher?deal('push',0,1,pusher):gold(3)]
-    case 'mimic':return [deal('echo',1,1,undefined,r.hand.length<r.slots&&!!r.lastCard&&r.lastCard!=='echo'),gold(4)]
-    case 'crypt':return [deal('ward',5,1,unwarded,!!unwarded),gold(4)]
-    case 'engineer':return [deal('tune',5,2,rare??attacker),deal('armor',0,2,list[0])]
-    case 'bazaar':return [deal('caravan',2,8,undefined,!r.journey.rareCredit),deal('reroll',0,2)]
-    case 'academy':return [{...deal('rank',5,1,undefined,!!bond),trait:bond},deal('sharpen',0,1,fragile)]
-    case 'ferryman':return [deal('widen',0,1,undefined,r.width<12),gold(5)]
-    case 'tavern':return [deal('gamble',2,13),gold(3)]
-    case 'guild':return [deal('slot',r.slots===3?5:9,1,undefined,r.slots<5),deal('service',0,3)]
-    case 'comet':return [deal('starlight',5,1),deal('bounty',0,Math.min(7,1+list.filter(u=>u.level>1||u.elite).length))]
-  }
-}
-function resolveEvent(r,choice){
-  if(r.phase!=='shop'||!r.event||![0,1,2].includes(choice))return false
-  const k=r.event
-  const before=r.coins
-  if(choice!==2){
-    const deal=deals(r,k)[choice]
-    if(!deal.enabled)return false
-    const {amount:n,target:u}=deal
-    if(deal.boon==='group'){if(!groupTrain(r,u?.kind))return false}
-    else r.coins-=deal.price
-    switch(deal.boon){
-      case 'bloody':r.coins+=n;r.pact='blood';break
-      case 'bless':buff(u,{hp:n});break
-      case 'glass':buff(u,{atk:n,hp:-2});break
-      case 'peace':buff(u,{hp:3});r.pact='mistice';break
-      case 'ashes':r.coins+=n;r.pact='ashes';break
-      case 'blight':r.coins+=n;r.pact='blight';break
-      case 'guest':if(!addUnit(r,visitor(r)))return false;r.pact='hunt';break
-      case 'visa':r.rareSlots=rareCap(r)+1;r.visaOffer=false;break
-      case 'group':break
-      case 'pension':if(!u||!retire(r,u.id))return false;r.coins+=n;break
-      case 'siegecamp':buff(u,{atk:2,hp:3});r.pact='garrison';break
-      case 'sharpen':buff(u,{atk:n});break
-      case 'armor':case 'king':buff(u,{hp:n});break
-      case 'push':buff(u,{push:n});break
-      case 'speed':buff(u,{haste:n});break
-      case 'ward':buff(u,{ward:true});break
-      case 'echo':r.hand.push(r.lastCard);break
-      case 'gold':case 'bounty':r.coins+=n;break
-      case 'tune':buff(u,{atk:1,hp:n});break
-      case 'caravan':
-        r.journey.rareCredit=true
-        if(specialCount(r.roster)<rareCap(r))r.stock[2]=pick({rng:r.stage^r.seed^0x983412},shopRares)
-        break
-      case 'reroll':r.journey.freeRolls+=n;break
-      case 'rank':r.laurels.push(deal.trait);break
-      case 'widen':r.width++;break
-      case 'gamble':if(random({rng:r.seed^Math.imul(r.stage,0x1349fab)})<.5)r.coins+=n;break
-      case 'slot':r.slots++;r.slotOffer=false;r.slotBought=true;break
-      case 'service':r.coins+=n;r.serviceOpen=true;r.dryShops=0;break
-      case 'starlight':for(const piece of r.roster)buff(piece,{hp:n});break
+function deals(r, k) {
+    const list = r.roster;
+    const pickStat = (fn) => [...list].sort((u, v) => fn(v) - fn(u) || u.id - v.id)[0];
+    const attacker = pickStat(u => u.atk);
+    const fragile = pickStat(u => -u.maxHp);
+    const rare = list.find(u => isSpecial(u.kind));
+    const quick = pickStat(u => u.interval);
+    const pusher = list.find(u => u.push < 5);
+    const unwarded = list.find(u => !u.ward);
+    const bond = eligibleBond(r);
+    const deal = (boon, price, amount, target, ok = true) => ({ boon, price, amount, target, enabled: ok && price <= r.coins });
+    const gold = (amount) => deal('gold', 0, amount);
+    const cohort = [...list].filter(u => u.kind !== 'king' && !isSpecial(u.kind)).sort((a, b) => regiment(r, b.kind).length - regiment(r, a.kind).length)[0];
+    const exited = list.slice(1).filter(u => !isSpecial(u.kind)).sort((a, b) => a.level - b.level || a.maxHp - b.maxHp || a.id - b.id)[0];
+    const arrivals = visitor(r);
+    switch (k) {
+        case 'bloodmoon': return [deal('bloody', 0, 6), deal('bless', 0, 2, fragile)];
+        case 'glass': return [deal('glass', 0, 3, attacker, attacker.maxHp > 2), deal('armor', 0, 2, fragile)];
+        case 'mercy': return [deal('peace', 0, 0, list[0]), gold(3)];
+        case 'cinder': return [deal('ashes', 0, 8), deal('ward', 2, 1, unwarded, !!unwarded)];
+        case 'blizzard': return [deal('blight', 0, 4), deal('tune', 4, 2, rare ?? attacker)];
+        case 'guest': return [deal('guest', 0, 1, undefined, canHire(r, arrivals)), gold(5)];
+        case 'embassy': return [deal('visa', Math.max(0, expansionFee(r) - 4), 1, undefined, canExpand(r)), deal('service', 0, 3)];
+        case 'militia': return [deal('group', groupPrice(r, cohort?.kind), regiment(r, cohort?.kind).length, cohort, !!cohort), deal('sharpen', 0, 1, attacker)];
+        case 'pension': return [deal('pension', 0, 8, exited, !!exited), gold(2)];
+        case 'siegecamp': return [deal('siegecamp', 0, 3, attacker), deal('armor', 0, 2, list[0])];
+        case 'anvil': return [deal('sharpen', 5, 2, attacker), deal('armor', 0, 2, fragile)];
+        case 'spring': return [deal('king', 4, 4, list[0]), deal('sharpen', 0, 1, fragile)];
+        case 'joust': return [deal('speed', 3, 1, quick, quick.interval > 1), pusher ? deal('push', 0, 1, pusher) : gold(3)];
+        case 'mimic': return [deal('echo', 1, 1, undefined, r.hand.length < r.slots && !!r.lastCard && r.lastCard !== 'echo'), gold(4)];
+        case 'crypt': return [deal('ward', 5, 1, unwarded, !!unwarded), gold(4)];
+        case 'engineer': return [deal('tune', 5, 2, rare ?? attacker), deal('armor', 0, 2, list[0])];
+        case 'bazaar': return [deal('caravan', 2, 8, undefined, !r.journey.rareCredit), deal('reroll', 0, 2)];
+        case 'academy': return [{ ...deal('rank', 5, 1, undefined, !!bond), trait: bond }, deal('sharpen', 0, 1, fragile)];
+        case 'ferryman': return [deal('widen', 0, 1, undefined, r.width < 12), gold(5)];
+        case 'tavern': return [deal('gamble', 2, 13), gold(3)];
+        case 'guild': return [deal('slot', r.slots === 3 ? 5 : 9, 1, undefined, r.slots < 5), deal('service', 0, 3)];
+        case 'comet': return [deal('starlight', 5, 1), deal('bounty', 0, Math.min(7, 1 + list.filter(u => u.level > 1 || u.elite).length))];
     }
-  }
-  ;(r.eventLog??=[]).push({stage:r.stage,kind:k,choice,gold:r.coins-before})
-  delete r.event
-  return true
 }
-const visitor=(r)=>{
- const rng={rng:r.seed^Math.imul(r.stage,0x192857)}
- return pick(rng,random(rng)<.12?mythics:secretKinds)
+function resolveEvent(r, choice) {
+    if (r.phase !== 'shop' || !r.event || ![0, 1, 2].includes(choice))
+        return false;
+    const k = r.event;
+    const before = r.coins;
+    if (choice !== 2) {
+        const deal = deals(r, k)[choice];
+        if (!deal.enabled)
+            return false;
+        const { amount: n, target: u } = deal;
+        if (deal.boon === 'group') {
+            if (!groupTrain(r, u?.kind))
+                return false;
+        }
+        else
+            r.coins -= deal.price;
+        switch (deal.boon) {
+            case 'bloody':
+                r.coins += n;
+                r.pact = 'blood';
+                break;
+            case 'bless':
+                buff(u, { hp: n });
+                break;
+            case 'glass':
+                buff(u, { atk: n, hp: -2 });
+                break;
+            case 'peace':
+                buff(u, { hp: 3 });
+                r.pact = 'mistice';
+                break;
+            case 'ashes':
+                r.coins += n;
+                r.pact = 'ashes';
+                break;
+            case 'blight':
+                r.coins += n;
+                r.pact = 'blight';
+                break;
+            case 'guest':
+                if (!addUnit(r, visitor(r)))
+                    return false;
+                r.pact = 'hunt';
+                break;
+            case 'visa':
+                r.rareSlots = rareCap(r) + 1;
+                r.visaOffer = false;
+                break;
+            case 'group': break;
+            case 'pension':
+                if (!u || !retire(r, u.id))
+                    return false;
+                r.coins += n;
+                break;
+            case 'siegecamp':
+                buff(u, { atk: 2, hp: 3 });
+                r.pact = 'garrison';
+                break;
+            case 'sharpen':
+                buff(u, { atk: n });
+                break;
+            case 'armor':
+            case 'king':
+                buff(u, { hp: n });
+                break;
+            case 'push':
+                buff(u, { push: n });
+                break;
+            case 'speed':
+                buff(u, { haste: n });
+                break;
+            case 'ward':
+                buff(u, { ward: true });
+                break;
+            case 'echo':
+                r.hand.push(r.lastCard);
+                break;
+            case 'gold':
+            case 'bounty':
+                r.coins += n;
+                break;
+            case 'tune':
+                buff(u, { atk: 1, hp: n });
+                break;
+            case 'caravan':
+                r.journey.rareCredit = true;
+                if (specialCount(r.roster) < rareCap(r))
+                    r.stock[2] = pick({ rng: r.stage ^ r.seed ^ 0x983412 }, shopRares);
+                break;
+            case 'reroll':
+                r.journey.freeRolls += n;
+                break;
+            case 'rank':
+                r.laurels.push(deal.trait);
+                break;
+            case 'widen':
+                r.width++;
+                break;
+            case 'gamble':
+                if (random({ rng: r.seed ^ Math.imul(r.stage, 0x1349fab) }) < .5)
+                    r.coins += n;
+                break;
+            case 'slot':
+                r.slots++;
+                r.slotOffer = false;
+                r.slotBought = true;
+                break;
+            case 'service':
+                r.coins += n;
+                r.serviceOpen = true;
+                r.dryShops = 0;
+                break;
+            case 'starlight':
+                for (const piece of r.roster)
+                    buff(piece, { hp: n });
+                break;
+        }
+    }
+    ;
+    (r.eventLog ??= []).push({ stage: r.stage, kind: k, choice, gold: r.coins - before });
+    delete r.event;
+    return true;
 }
-function applyPact(r,u){
- if(u.side==='wild')return
- switch(r.pact){
-  case 'blood':buff(u,{atk:2});break
-  case 'mistice':buff(u,{hp:3});u.push=Math.max(0,u.push-1);break
-  case 'blight':if(!u.boss&&u.kind!=='king')buff(u,{hp:-Math.min(2,u.maxHp-1)});break
-  case 'garrison':if(u.side==='enemy')buff(u,{atk:1});break
-  case 'hunt':if(u.side==='enemy')buff(u,{hp:3});break
- }
+const visitor = (r) => {
+    const rng = { rng: r.seed ^ Math.imul(r.stage, 0x192857) };
+    return pick(rng, random(rng) < .12 ? mythics : secretKinds);
+};
+function applyPact(r, u) {
+    if (u.side === 'wild')
+        return;
+    switch (r.pact) {
+        case 'blood':
+            buff(u, { atk: 2 });
+            break;
+        case 'mistice':
+            buff(u, { hp: 3 });
+            u.push = Math.max(0, u.push - 1);
+            break;
+        case 'blight':
+            if (!u.boss && u.kind !== 'king')
+                buff(u, { hp: -Math.min(2, u.maxHp - 1) });
+            break;
+        case 'garrison':
+            if (u.side === 'enemy')
+                buff(u, { atk: 1 });
+            break;
+        case 'hunt':
+            if (u.side === 'enemy')
+                buff(u, { hp: 3 });
+            break;
+    }
 }
+
 ;
 return { events, pacts, eventAt, deals, resolveEvent, visitor, applyPact }
 ;
@@ -903,42 +1024,45 @@ $engine.forts=(()=>{
 const { at, cells, half, inside, tile }=$engine.grid
 ;
 
+const permanent = ['river', 'wall', 'spring', 'rush', 'thorn'];
+const tileCount = (k) => k === 'river' ? 3 : (k === 'wall' || k === 'thorn') ? 2 : 1;
+const built = (b, x, y) => !!b.tiles.find(p => p.x === x && p.y === y && p.owned);
+const crosses = (b, u, x, y) => u.side === 'ally' && built(b, x, y);
+const bonusTile = (b, u) => !built(b, u.x, u.y) || u.side === 'ally';
+function fortValid(b, k, z) {
+    if (!Number.isInteger(z.x) || !Number.isInteger(z.y) || !inside(b, z.x, z.y) || z.y < half(b) || tile(b, z.x, z.y))
+        return false;
+    const p = at(b, z);
+    return !p || (p.side === 'ally' && k !== 'wall');
+}
+function deployForts(r, b) {
+    const plan = [];
+    for (const type of r.mods) {
+        const old = (r.sites || []).filter(q => q.type === type);
+        for (let i = 0; i < tileCount(type); i++) {
+            const aim = old[i] || { x: Math.floor((b.width - 1) / 2) + [0, 1, -1][i], y: half(b) + (type === 'spring' ? 1 : 0) };
+            const free = cells(b, 'ally').filter(z => fortValid(b, type, z));
+            const weight = (p) => Math.abs(p.x - aim.x) + Math.abs(p.y - aim.y) * 4;
+            const z = free.sort((a, c) => weight(a) - weight(c))[0];
+            if (!z)
+                continue;
+            const p = { type, x: z.x, y: z.y };
+            plan.push(p);
+            b.tiles.push({ ...p, owned: plan.length });
+        }
+    }
+    r.sites = plan;
+}
+function moveFort(r, id, to) {
+    const b = r.board, current = b.tiles.find(z => z.owned === id);
+    if (r.phase !== 'deploy' || id < 1 || !current || !r.sites?.[id - 1] || !fortValid(b, current.type, to))
+        return false;
+    current.x = to.x;
+    current.y = to.y;
+    r.sites[id - 1] = { x: to.x, y: to.y, type: current.type };
+    return true;
+}
 
-
-const permanent=['river','wall','spring','rush','thorn']
-const tileCount=(k)=>k==='river'?3:(k==='wall'||k==='thorn')?2:1
-const built=(b,x,y)=>!!b.tiles.find(p=>p.x===x&&p.y===y&&p.owned)
-const crosses=(b,u,x,y)=>u.side==='ally'&&built(b,x,y)
-const bonusTile=(b,u)=>!built(b,u.x,u.y)||u.side==='ally'
-function fortValid(b,k,z){
- if(!Number.isInteger(z.x)||!Number.isInteger(z.y)||!inside(b,z.x,z.y)||z.y<half(b)||tile(b,z.x,z.y))return false
- const p=at(b,z)
- return !p||(p.side==='ally'&&k!=='wall')
-}
-function deployForts(r,b){
- const plan=[]
- for(const type of r.mods){
-  const old=(r.sites||[]).filter(q=>q.type===type)
-  for(let i=0;i<tileCount(type);i++){
-   const aim=old[i]||{x:Math.floor((b.width-1)/2)+[0,1,-1][i],y:half(b)+(type==='spring'?1:0)}
-   const free=cells(b,'ally').filter(z=>fortValid(b,type,z))
-   const weight=(p)=>Math.abs(p.x-aim.x)+Math.abs(p.y-aim.y)*4
-   const z=free.sort((a,c)=>weight(a)-weight(c))[0]
-   if(!z)continue
-   const p={type,x:z.x,y:z.y}
-   plan.push(p)
-   b.tiles.push({...p,owned:plan.length})
-  }
- }
- r.sites=plan
-}
-function moveFort(r,id,to){
- const b=r.board,current=b.tiles.find(z=>z.owned===id)
- if(r.phase!=='deploy'||id<1||!current||!r.sites?.[id-1]||!fortValid(b,current.type,to))return false
- current.x=to.x;current.y=to.y
- r.sites[id-1]={x:to.x,y:to.y,type:current.type}
- return true
-}
 ;
 return { permanent, tileCount, built, crosses, bonusTile, fortValid, deployForts, moveFort }
 ;
@@ -951,50 +1075,57 @@ $engine.decrees=(()=>{
 const { buff }=$engine.army
 ;
 
-
-
-const decrees=['sweep','precision','reach','legion','storm','fortress','rebirth','drums']
-
-const decreeGate=18
-const holdsLine=(r)=>r.roster.length<=3
-const band=(r)=>holdsLine(r)?0:r.roster.length<8?1:2
-const decreeActive=(r)=>!!r.decree
-function takeDecree(r,key){
- if(r.phase!=='shop'||!r.decreeDraft||!decrees.includes(key))return false
- r.decree=key
- r.decreeDraft=false
- return true
+const decrees = ['sweep', 'precision', 'reach', 'legion', 'storm', 'fortress', 'rebirth', 'drums'];
+const decreeGate = 18;
+const holdsLine = (r) => r.roster.length <= 3;
+const band = (r) => holdsLine(r) ? 0 : r.roster.length < 8 ? 1 : 2;
+const decreeActive = (r) => !!r.decree;
+function takeDecree(r, key) {
+    if (r.phase !== 'shop' || !r.decreeDraft || !decrees.includes(key))
+        return false;
+    r.decree = key;
+    r.decreeDraft = false;
+    return true;
 }
 // Pick commanders by permanent roster, never by survivors or temporary summons.
-function applyDecree(r,army){
- const k=r.decree
- if(!k)return
- const t=band(r)
- const order=[...army].sort((a,b)=>+(b.kind==='king')- +(a.kind==='king')||b.elite-a.elite||b.atk-a.atk||a.id-b.id)
- for(let i=0;i<order.length;i++){
-  const u=order[i]
-  if(k==='legion'){
-   buff(u,{hp:[2,3,4][t],atk:+(t===2||u.level>=3||!!u.elite),ward:army.length>=15&&i<3})
-  }else if(k==='fortress'){
-   buff(u,{hp:[10,6,3][t],ward:i<[3,4,6][t]})
-   u.resistPush=(u.resistPush||0)+(t===0?2:1)
-  }else if(k==='rebirth'){
-   if(i>=[2,3,5][t])continue
-   buff(u,{hp:[5,3,2][t],revive:true,ward:t===0})
-  }else if(k==='drums'){
-   if(i>=[3,5,9][t])continue
-   buff(u,{atk:[3,2,1][t],haste:1,ward:i===0})
-  }else{
-   if(t===0?u.kind!=='king'&&!u.elite:i>=[3,2,3][t])continue
-   u.resistPush=(u.resistPush||0)+1
-   u.duel=t===0
-   buff(u,{hp:[8,5,3][t],atk:t<2?1:0})
-  }
-  u.decree=k
- }
+function applyDecree(r, army) {
+    const k = r.decree;
+    if (!k)
+        return;
+    const t = band(r);
+    const order = [...army].sort((a, b) => +(b.kind === 'king') - +(a.kind === 'king') || b.elite - a.elite || b.atk - a.atk || a.id - b.id);
+    for (let i = 0; i < order.length; i++) {
+        const u = order[i];
+        if (k === 'legion') {
+            buff(u, { hp: [2, 3, 4][t], atk: +(t === 2 || u.level >= 3 || !!u.elite), ward: army.length >= 15 && i < 3 });
+        }
+        else if (k === 'fortress') {
+            buff(u, { hp: [10, 6, 3][t], ward: i < [3, 4, 6][t] });
+            u.resistPush = (u.resistPush || 0) + (t === 0 ? 2 : 1);
+        }
+        else if (k === 'rebirth') {
+            if (i >= [2, 3, 5][t])
+                continue;
+            buff(u, { hp: [5, 3, 2][t], revive: true, ward: t === 0 });
+        }
+        else if (k === 'drums') {
+            if (i >= [3, 5, 9][t])
+                continue;
+            buff(u, { atk: [3, 2, 1][t], haste: 1, ward: i === 0 });
+        }
+        else {
+            if (t === 0 ? u.kind !== 'king' && !u.elite : i >= [3, 2, 3][t])
+                continue;
+            u.resistPush = (u.resistPush || 0) + 1;
+            u.duel = t === 0;
+            buff(u, { hp: [8, 5, 3][t], atk: t < 2 ? 1 : 0 });
+        }
+        u.decree = k;
+    }
 }
-const duelist=(u)=>!!u.duel
-const charged=(u)=>(u.decree==='precision'||u.kind==='falcon')&&(u.strikes??0)%3===0
+const duelist = (u) => !!u.duel;
+const charged = (u) => (u.decree === 'precision' || u.kind === 'falcon') && (u.strikes ?? 0) % 3 === 0;
+
 ;
 return { decrees, decreeGate, holdsLine, band, decreeActive, takeDecree, applyDecree, duelist, charged }
 ;
@@ -1022,212 +1153,361 @@ const { lines, slants, jumps, all, inside, tile, spots, atXY, open, veil, dist, 
 
 
 
+const { max, min, abs, sign } = Math;
+function moves(b, u, ignoreVeil = false) {
+    const list = [], seen = new Set(), k = u.kind, dir = u.side === 'ally' ? -1 : 1;
+    function add(x, y, mode = 'both', range = false, jump = false, captureAt) {
+        if (!inside(b, x, y) || tile(b, x, y) === 'wall')
+            return false;
+        const z = atXY(b, x, y, u), target = captureAt || z;
+        if (target?.side === u.side || mode === 'walk' && target || mode === 'hit' && !target || target && !ignoreVeil && veil(b, target))
+            return !z;
+        let code = x + y * 16;
+        if (!seen.has(code)) {
+            seen.add(code);
+            list.push({ x, y, target, range, jump, ep: !!captureAt });
+        }
+        return !z;
+    }
+    function step(d, n = 1, mode = 'both', jump = n > 1) { for (const [dx, dy] of d)
+        add(u.x + dx * n, u.y + dy * n, mode, false, jump); }
+    function rays(d, r = 14, mode = 'both') {
+        for (const [dx, dy] of d)
+            for (let n = 1; n <= r; n++) {
+                const x = u.x + dx * n, y = u.y + dy * n;
+                if (tile(b, x, y) === 'wall' && crosses(b, u, x, y))
+                    continue;
+                if (!add(x, y, mode) || !u.trailblazer && tile(b, x, y) === 'river' && !crosses(b, u, x, y))
+                    break;
+            }
+    }
+    if (u.w === 2) {
+        for (let [dx, dy] of all) {
+            let x = u.x + dx, y = u.y + dy;
+            if (!inside(b, x, y, 2))
+                continue;
+            let targets = new Set(), blocked = false;
+            for (const z of spots(u, x, y)) {
+                let v = atXY(b, z.x, z.y, u);
+                if (tile(b, z.x, z.y) === 'wall' || v?.side === u.side || v && !ignoreVeil && veil(b, v)) {
+                    blocked = true;
+                    break;
+                }
+                if (v)
+                    targets.add(v);
+            }
+            if (blocked)
+                continue;
+            if (targets.size > 1) {
+                for (let v of targets)
+                    list.push({ x: v.x, y: v.y, target: v, range: true });
+            }
+            else
+                list.push({ x, y, target: [...targets][0] });
+        }
+        return list;
+    }
+    if (tower(k)) {
+        const r = u.boss ? 20 : (k === 'mortar' ? 6 : k === 'sunbow' ? 8 : k === 'repeater' ? 4 : 5) + (u.ext || 0);
+        for (let v of b.units) {
+            if (v.side === u.side || !ignoreVeil && veil(b, v))
+                continue;
+            const q = spots(v).sort((a, c) => dist(u, a) - dist(u, c))[0];
+            let d = dist(q, u);
+            if (d <= r && (u.boss || !['mortar', 'sunbow'].includes(k) || d >= 2))
+                list.push({ ...q, range: true, target: v });
+        }
+        return list;
+    }
+    if (u.boss === 'tide')
+        rays(lines, 3);
+    else if (u.boss === 'general')
+        rays(lines, 2);
+    else
+        switch (k) {
+            case 'astra':
+                rays(all, 3);
+                step(jumps, 1, 'both', true);
+                break;
+            case 'warden':
+                rays(slants);
+                step(lines);
+                break;
+            case 'ram':
+                rays(lines, 4);
+                step(slants);
+                break;
+            case 'ossuary':
+            case 'seraph':
+                step(jumps, 1, 'both', true);
+                step(all);
+                break;
+            case 'pawn': {
+                const y = u.y + dir;
+                if (add(u.x, y, 'walk') && !u.moved && (tile(b, u.x, y) !== 'river' || crosses(b, u, u.x, y)))
+                    add(u.x, y + dir, 'walk');
+                if (asc(u, 'pawn'))
+                    step([[1, 0], [-1, 0]], 1, 'walk');
+                if (asc(u, 'pawn', 2))
+                    rays([[0, dir]], u.elite === 3 ? 2 : 1, 'hit');
+                for (let dx of [-1, 1]) {
+                    const x = u.x + dx;
+                    add(x, y, 'hit');
+                    if (!atXY(b, x, y)) {
+                        const z = atXY(b, x, u.y);
+                        if (z && z.side !== u.side && z.passant && z.passant.x === x && z.passant.y === y && z.passant.until >= b.round)
+                            add(x, y, 'hit', false, false, z);
+                    }
+                }
+                break;
+            }
+            case 'knight':
+            case 'griffin':
+            case 'thief':
+            case 'falcon':
+                step(jumps, 1, 'both', true);
+                if (asc(u, 'knight') || k === 'falcon')
+                    for (let [x, y] of jumps)
+                        add(u.x + (abs(x) === 2 ? sign(x) * 3 : x), u.y + (abs(y) === 2 ? sign(y) * 3 : y), 'both', false, true);
+                if (k === 'griffin')
+                    step(slants);
+                if (mastered(u, 'order'))
+                    rays(slants);
+                break;
+            case 'rider':
+                for (let [dx, dy] of jumps)
+                    for (let n = 1; n < 12; n++)
+                        if (!add(u.x + dx * n, u.y + dy * n, 'both', false, true))
+                            break;
+                break;
+            case 'bishop':
+            case 'lamp':
+            case 'merlin':
+            case 'vampire':
+            case 'wisp':
+            case 'gambler':
+                rays(slants);
+                if (asc(u, 'bishop') || u.boss || k === 'gambler')
+                    step(lines);
+                if (mastered(u, 'order'))
+                    step(jumps, 1, 'both', true);
+                break;
+            case 'rook':
+            case 'dragon':
+            case 'frost':
+                rays(lines);
+                if (k === 'dragon' || asc(u, 'rook', 2))
+                    step(slants);
+                break;
+            case 'shade':
+            case 'queen':
+                rays(all);
+                if (asc(u, 'queen'))
+                    step(jumps, 1, 'both', true);
+                break;
+            case 'cannon':
+                for (let [dx, dy] of lines) {
+                    let screen = false;
+                    for (let n = 1; n < 14; n++) {
+                        const x = u.x + dx * n, y = u.y + dy * n;
+                        if (!inside(b, x, y))
+                            break;
+                        if (tile(b, x, y) === 'wall') {
+                            if (crosses(b, u, x, y))
+                                continue;
+                            break;
+                        }
+                        const z = atXY(b, x, y);
+                        if (z) {
+                            if (screen || asc(u, 'cannon', 2) && n <= 2)
+                                add(x, y, 'hit', false, screen);
+                            if (screen)
+                                break;
+                            screen = true;
+                        }
+                        else if (!screen)
+                            add(x, y, 'walk');
+                        if (tile(b, x, y) === 'river' && !u.trailblazer && !crosses(b, u, x, y))
+                            break;
+                    }
+                }
+                break;
+            case 'guard':
+                step(asc(u, 'guard') ? all : slants);
+                break;
+            case 'king':
+                rays(all, asc(u, 'king') || u.boss === 'dusk' ? 2 : 1);
+                if (u.boss === 'lance')
+                    rays(lines, 2, 'hit');
+                break;
+            case 'turtle':
+            case 'judge':
+            case 'herald':
+                rays(lines, 2);
+                if (k === 'judge')
+                    step(slants);
+                break;
+            case 'reaper':
+            case 'hexer':
+                rays(all, 2);
+                break;
+            case 'clock':
+            case 'elephant':
+                step(lines);
+                step(slants, 2);
+                break;
+            case 'gold':
+                step(all.filter(d => d[0] === 0 || d[1] !== -dir));
+                break;
+            case 'hunter':
+                step(all);
+                for (let dx = -2; dx <= 2; dx++)
+                    for (let dy = -2; dy <= 2; dy++)
+                        if (max(abs(dx), abs(dy)) === 2)
+                            add(u.x + dx, u.y + dy, 'hit', true, true);
+                break;
+            case 'firebird':
+                step(all);
+                step(all, 2);
+                break;
+            case 'delver':
+                step(all);
+                step(lines, 2);
+                break;
+            case 'hopper':
+                step(all);
+                for (let [dx, dy] of all)
+                    for (let n = 1; n <= 12; n++) {
+                        const x = u.x + dx * n, y = u.y + dy * n;
+                        if (!inside(b, x, y))
+                            break;
+                        if (atXY(b, x, y) || tile(b, x, y) === 'wall') {
+                            add(x + dx, y + dy, 'both', false, true);
+                            break;
+                        }
+                    }
+                break;
+            default: step(all);
+        }
+    if (u.decree === 'reach' || u.extend)
+        rays(all, 3, 'hit');
+    return list;
+}
+const snared = (b, u) => tile(b, u.x, u.y) === 'snare';
+const critical = (u) => !!(u.surge || u.ghost) || charged(u) || mastered(u, 'queen') || ((asc(u, 'queen', 2) || mastered(u, 'vanguard')) && (u.strikes || 0) % 3 === 0);
+const piercing = (u) => u.kind === 'astra' || u.kind === 'sunbow' || critical(u) || mastered(u, 'siege') || mastered(u, 'cannon') || asc(u, 'bishop', 3) || asc(u, 'cannon', 3) || asc(u, 'rook', 3);
+const sweeps = (u) => u.kind === 'colossus' || u.decree === 'sweep' || u.kind === 'mortar' || u.kind === 'reaper' || mastered(u, 'rook') || mastered(u, 'cannon') || asc(u, 'knight', 2) || asc(u, 'queen', 3) || asc(u, 'rook', 3) || asc(u, 'cannon');
+function attackPower(b, u, v) {
+    let dmg = u.atk;
+    if (u.kind === 'ram' && (v.fixed || v.resistPush || (v.anchorUntil || 0) >= max(1, b.round)))
+        dmg += 6;
+    if (u.kind === 'sunbow')
+        dmg += Math.floor(dist(u, v) / 2);
+    if (u.kind === 'judge')
+        dmg += min(6, Math.floor(v.maxHp / 4));
+    if (u.kind === 'gambler')
+        dmg = 1 + Math.floor(random({ rng: b.rng ^ Math.imul(u.id, 3729) ^ Math.imul(u.strikes || 0, 91239) }) * dmg * 2);
+    if (u.kind === 'repeater' && u.focus === v.id)
+        dmg += min(5, u.sequence || 0);
+    if (asc(u, 'cannon', 3) && v.boss)
+        dmg += 4;
+    if (tile(b, u.x, u.y) === 'rush' && bonusTile(b, u))
+        dmg += 2;
+    if (critical(u) && !snared(b, u))
+        dmg *= 2;
+    if (v.exposed)
+        dmg += 2;
+    if (v.boss === 'general')
+        dmg -= b.units.filter(z => z.kind === 'guard' && !z.boss && z.side === v.side).length * 2;
+    return max(1, dmg);
+}
+const strength = (b, u) => min(9, u.push + ((u.windUntil || 0) >= max(1, b.round) ? 2 : 0) + ((u.drive || 0) > 0 ? 3 : 0));
+const resistance = (u) => max(0, (u.resistPush || 0) - (u.unsteady || 0));
+const netPush = (b, u, v) => max(0, strength(b, u) - max(0, resistance(v) - ((u.drive || 0) > 0 ? 2 : 0)));
+const anchored = (b, v) => v.fixed || (v.anchorUntil || 0) >= max(1, b.round) || v.w === 2;
+const erode = (b, u, v, m) => !m.range && u.push > 0 && !v.boss && v.kind !== 'king' && !anchored(b, v) && !netPush(b, u, v) && resistance(v) > 0;
+function pushDest(b, u, v, m) {
+    if (m.range || anchored(b, v))
+        return null;
+    const count = netPush(b, u, v);
+    if (!count)
+        return null;
+    const dx = sign(v.x - u.x - (u.w === 2 ? .5 : 0)), dy = sign(v.y - u.y - (u.w === 2 ? .5 : 0));
+    let x = v.x, y = v.y;
+    for (let n = 0; n < count; n++) {
+        x += dx;
+        y += dy;
+        if (tile(b, x, y) === 'wall' && crosses(b, v, x, y))
+            return null;
+        if (!open(b, x, y, v))
+            return { x, y, out: true };
+    }
+    return { x, y, out: false };
+}
+function impact(b, u, m) {
+    const v = m.target;
+    if (!v)
+        return null;
+    const immune = !!v.ward && !piercing(u);
+    const amount = immune ? 0 : attackPower(b, u, v);
+    const pushed = immune || v.hp <= amount ? null : pushDest(b, u, v, m);
+    return { amount, pushed, kill: !immune && (v.hp <= amount || !!pushed?.out) && !v.revives, immune, crit: !!critical(u) && !snared(b, u) };
+}
+function scorch(b, u, m) {
+    if (u.trailblazer || u.kind === 'griffin' || m.range)
+        return 0;
+    let n = 0, x = u.x, y = u.y;
+    const dx = sign(m.x - x), dy = sign(m.y - y);
+    let len = max(abs(m.x - x), abs(m.y - y));
+    if (!m.jump && len > 1)
+        for (let j = 1; j < len; j++)
+            if (tile(b, x + dx * j, y + dy * j) === 'thorn' && !crosses(b, u, x + dx * j, y + dy * j))
+                n++;
+    const k = tile(b, m.x, m.y);
+    return n + (k === 'thorn' && !crosses(b, u, m.x, m.y) ? 1 : k === 'lava' ? 2 : 0);
+}
+function promote(u) {
+    if (!pawn(u.kind))
+        return false;
+    u.kind = 'queen';
+    delete u.passant;
+    u.skill = false;
+    buff(u, { atk: mastered(u, 'pawn') ? 5 : 2, hp: 2, ward: mastered(u, 'pawn') || u.elite === 3 });
+    return true;
+}
+function castle(r, id, preview = false) {
+    if (!['deploy', 'battle'].includes(r.phase) || r.board.outcome || r.board.castled)
+        return false;
+    const b = r.board, k = find(b, 1), rook = find(b, id);
+    if (!k || !rook || rook.side !== 'ally' || rook.kind !== 'rook')
+        return false;
+    if (r.phase === 'battle') {
+        if (preview)
+            return true;
+        const x = k.x, y = k.y;
+        k.x = rook.x;
+        k.y = rook.y;
+        rook.x = x;
+        rook.y = y;
+        k.ward = true;
+        b.castled = true;
+        return true;
+    }
+    if (k.y !== rook.y || abs(rook.x - k.x) < 3)
+        return false;
+    const dx = sign(rook.x - k.x);
+    for (let x = k.x + dx; x !== rook.x; x += dx)
+        if (!open(b, x, k.y))
+            return false;
+    if (preview)
+        return true;
+    k.x += dx * 2;
+    rook.x = k.x - dx;
+    k.ward = true;
+    b.castled = true;
+    return true;
+}
 
-const {max,min,abs,sign}=Math
-function moves(b,u,ignoreVeil=false){
- const list=[],seen=new Set(),k=u.kind,dir=u.side==='ally'?-1:1
- function add(x,y,mode='both',range=false,jump=false,captureAt){
-  if(!inside(b,x,y)||tile(b,x,y)==='wall')return false
-  const z=atXY(b,x,y,u),target=captureAt||z
-  if(target?.side===u.side||mode==='walk'&&target||mode==='hit'&&!target||target&&!ignoreVeil&&veil(b,target))return !z
-  let code=x+y*16
-  if(!seen.has(code)){seen.add(code);list.push({x,y,target,range,jump,ep:!!captureAt})}
-  return !z
- }
- function step(d,n=1,mode='both',jump=n>1){for(const [dx,dy] of d)add(u.x+dx*n,u.y+dy*n,mode,false,jump)}
- function rays(d,r=14,mode='both'){
-  for(const [dx,dy] of d)for(let n=1;n<=r;n++){
-   const x=u.x+dx*n,y=u.y+dy*n
-   if(tile(b,x,y)==='wall'&&crosses(b,u,x,y))continue
-   if(!add(x,y,mode)||!u.trailblazer&&tile(b,x,y)==='river'&&!crosses(b,u,x,y))break
-  }
- }
- if(u.w===2){
-  for(let [dx,dy] of all){
-   let x=u.x+dx,y=u.y+dy
-   if(!inside(b,x,y,2))continue
-   let targets=new Set(),blocked=false
-   for(const z of spots(u,x,y)){
-    let v=atXY(b,z.x,z.y,u)
-    if(tile(b,z.x,z.y)==='wall'||v?.side===u.side||v&&!ignoreVeil&&veil(b,v)){blocked=true;break}
-    if(v)targets.add(v)
-   }
-   if(blocked)continue
-   if(targets.size>1){for(let v of targets)list.push({x:v.x,y:v.y,target:v,range:true})}
-   else list.push({x,y,target:[...targets][0]})
-  }
-  return list
- }
- if(tower(k)){
-  const r=u.boss?20:(k==='mortar'?6:k==='sunbow'?8:k==='repeater'?4:5)+(u.ext||0)
-  for(let v of b.units){
-   if(v.side===u.side||!ignoreVeil&&veil(b,v))continue
-   const q=spots(v).sort((a,c)=>dist(u,a)-dist(u,c))[0]
-   let d=dist(q,u)
-   if(d<=r&&(u.boss||!['mortar','sunbow'].includes(k)||d>=2))list.push({...q,range:true,target:v})
-  }
-  return list
- }
- if(u.boss==='tide')rays(lines,3)
- else if(u.boss==='general')rays(lines,2)
- else switch(k){
- case 'astra':rays(all,3);step(jumps,1,'both',true);break
- case 'warden':rays(slants);step(lines);break
- case 'ram':rays(lines,4);step(slants);break
- case 'ossuary':case 'seraph':step(jumps,1,'both',true);step(all);break
- case 'pawn':{
-  const y=u.y+dir
-  if(add(u.x,y,'walk')&&!u.moved&&(tile(b,u.x,y)!=='river'||crosses(b,u,u.x,y)))add(u.x,y+dir,'walk')
-  if(asc(u,'pawn'))step([[1,0],[-1,0]],1,'walk')
-  if(asc(u,'pawn',2))rays([[0,dir]],u.elite===3?2:1,'hit')
-  for(let dx of [-1,1]){
-   const x=u.x+dx
-   add(x,y,'hit')
-   if(!atXY(b,x,y)){
-    const z=atXY(b,x,u.y)
-    if(z&&z.side!==u.side&&z.passant&&z.passant.x===x&&z.passant.y===y&&z.passant.until>=b.round)add(x,y,'hit',false,false,z)
-   }
-  }
-  break
- }
- case 'knight':case 'griffin':case 'thief':case 'falcon':
-  step(jumps,1,'both',true)
-  if(asc(u,'knight')||k==='falcon')for(let [x,y] of jumps)add(u.x+(abs(x)===2?sign(x)*3:x),u.y+(abs(y)===2?sign(y)*3:y),'both',false,true)
-  if(k==='griffin')step(slants)
-  if(mastered(u,'order'))rays(slants)
-  break
- case 'rider':
-  for(let [dx,dy] of jumps)for(let n=1;n<12;n++)if(!add(u.x+dx*n,u.y+dy*n,'both',false,true))break
-  break
- case 'bishop':case 'lamp':case 'merlin':case 'vampire':case 'wisp':case 'gambler':
-  rays(slants)
-  if(asc(u,'bishop')||u.boss||k==='gambler')step(lines)
-  if(mastered(u,'order'))step(jumps,1,'both',true)
-  break
- case 'rook':case 'dragon':case 'frost':
-  rays(lines)
-  if(k==='dragon'||asc(u,'rook',2))step(slants)
-  break
- case 'shade':case 'queen':rays(all);if(asc(u,'queen'))step(jumps,1,'both',true);break
- case 'cannon':
-  for(let [dx,dy] of lines){
-   let screen=false
-   for(let n=1;n<14;n++){
-    const x=u.x+dx*n,y=u.y+dy*n
-    if(!inside(b,x,y))break
-    if(tile(b,x,y)==='wall'){if(crosses(b,u,x,y))continue;break}
-    const z=atXY(b,x,y)
-    if(z){
-     if(screen||asc(u,'cannon',2)&&n<=2)add(x,y,'hit',false,screen)
-     if(screen)break
-     screen=true
-    }else if(!screen)add(x,y,'walk')
-    if(tile(b,x,y)==='river'&&!u.trailblazer&&!crosses(b,u,x,y))break
-   }
-  }
-  break
- case 'guard':step(asc(u,'guard')?all:slants);break
- case 'king':rays(all,asc(u,'king')||u.boss==='dusk'?2:1);if(u.boss==='lance')rays(lines,2,'hit');break
- case 'turtle':case 'judge':case 'herald':rays(lines,2);if(k==='judge')step(slants);break
- case 'reaper':case 'hexer':rays(all,2);break
- case 'clock':case 'elephant':step(lines);step(slants,2);break
- case 'gold':step(all.filter(d=>d[0]===0||d[1]!==-dir));break
- case 'hunter':
-  step(all)
-  for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++)if(max(abs(dx),abs(dy))===2)add(u.x+dx,u.y+dy,'hit',true,true)
-  break
- case 'firebird':step(all);step(all,2);break
- case 'delver':step(all);step(lines,2);break
- case 'hopper':
-  step(all)
-  for(let [dx,dy] of all)for(let n=1;n<=12;n++){
-   const x=u.x+dx*n,y=u.y+dy*n
-   if(!inside(b,x,y))break
-   if(atXY(b,x,y)||tile(b,x,y)==='wall'){add(x+dx,y+dy,'both',false,true);break}
-  }
-  break
- default:step(all)
- }
- if(u.decree==='reach'||u.extend)rays(all,3,'hit')
- return list
-}
-const snared=(b,u)=>tile(b,u.x,u.y)==='snare'
-const critical=(u)=>!!(u.surge||u.ghost)||charged(u)||mastered(u,'queen')||((asc(u,'queen',2)||mastered(u,'vanguard'))&&(u.strikes||0)%3===0)
-const piercing=(u)=>u.kind==='astra'||u.kind==='sunbow'||critical(u)||mastered(u,'siege')||mastered(u,'cannon')||asc(u,'bishop',3)||asc(u,'cannon',3)||asc(u,'rook',3)
-const sweeps=(u)=>u.kind==='colossus'||u.decree==='sweep'||u.kind==='mortar'||u.kind==='reaper'||mastered(u,'rook')||mastered(u,'cannon')||asc(u,'knight',2)||asc(u,'queen',3)||asc(u,'rook',3)||asc(u,'cannon')
-function attackPower(b,u,v){
- let dmg=u.atk
- if(u.kind==='ram'&&(v.fixed||v.resistPush||(v.anchorUntil||0)>=max(1,b.round)))dmg+=6
- if(u.kind==='sunbow')dmg+=Math.floor(dist(u,v)/2)
- if(u.kind==='judge')dmg+=min(6,Math.floor(v.maxHp/4))
- if(u.kind==='gambler')dmg=1+Math.floor(random({rng:b.rng^Math.imul(u.id,3729)^Math.imul(u.strikes||0,91239)})*dmg*2)
- if(u.kind==='repeater'&&u.focus===v.id)dmg+=min(5,u.sequence||0)
- if(asc(u,'cannon',3)&&v.boss)dmg+=4
- if(tile(b,u.x,u.y)==='rush'&&bonusTile(b,u))dmg+=2
- if(critical(u)&&!snared(b,u))dmg*=2
- if(v.exposed)dmg+=2
- if(v.boss==='general')dmg-=b.units.filter(z=>z.kind==='guard'&&!z.boss&&z.side===v.side).length*2
- return max(1,dmg)
-}
-const strength=(b,u)=>min(9,u.push+((u.windUntil||0)>=max(1,b.round)?2:0)+((u.drive||0)>0?3:0))
-const resistance=(u)=>max(0,(u.resistPush||0)-(u.unsteady||0))
-const netPush=(b,u,v)=>max(0,strength(b,u)-max(0,resistance(v)-((u.drive||0)>0?2:0)))
-const anchored=(b,v)=>v.fixed||(v.anchorUntil||0)>=max(1,b.round)||v.w===2
-const erode=(b,u,v,m)=>!m.range&&u.push>0&&!v.boss&&v.kind!=='king'&&!anchored(b,v)&&!netPush(b,u,v)&&resistance(v)>0
-function pushDest(b,u,v,m){
- if(m.range||anchored(b,v))return null
- const count=netPush(b,u,v)
- if(!count)return null
- const dx=sign(v.x-u.x-(u.w===2?.5:0)),dy=sign(v.y-u.y-(u.w===2?.5:0))
- let x=v.x,y=v.y
- for(let n=0;n<count;n++){
-  x+=dx;y+=dy
-  if(tile(b,x,y)==='wall'&&crosses(b,v,x,y))return null
-  if(!open(b,x,y,v))return {x,y,out:true}
- }
- return {x,y,out:false}
-}
-function impact(b,u,m){
- const v=m.target
- if(!v)return null
- const immune=!!v.ward&&!piercing(u)
- const amount=immune?0:attackPower(b,u,v)
- const pushed=immune||v.hp<=amount?null:pushDest(b,u,v,m)
- return {amount,pushed,kill:!immune&&(v.hp<=amount||!!pushed?.out)&&!v.revives,immune,crit:!!critical(u)&&!snared(b,u)}
-}
-function scorch(b,u,m){
- if(u.trailblazer||u.kind==='griffin'||m.range)return 0
- let n=0,x=u.x,y=u.y
- const dx=sign(m.x-x),dy=sign(m.y-y)
- let len=max(abs(m.x-x),abs(m.y-y))
- if(!m.jump&&len>1)for(let j=1;j<len;j++)if(tile(b,x+dx*j,y+dy*j)==='thorn'&&!crosses(b,u,x+dx*j,y+dy*j))n++
- const k=tile(b,m.x,m.y)
- return n+(k==='thorn'&&!crosses(b,u,m.x,m.y)?1:k==='lava'?2:0)
-}
-function promote(u){
- if(!pawn(u.kind))return false
- u.kind='queen';delete u.passant;u.skill=false
- buff(u,{atk:mastered(u,'pawn')?5:2,hp:2,ward:mastered(u,'pawn')||u.elite===3})
- return true
-}
-function castle(r,id,preview=false){
- if(!['deploy','battle'].includes(r.phase)||r.board.outcome||r.board.castled)return false
- const b=r.board,k=find(b,1),rook=find(b,id)
- if(!k||!rook||rook.side!=='ally'||rook.kind!=='rook')return false
- if(r.phase==='battle'){
-  if(preview)return true
-  const x=k.x,y=k.y
-  k.x=rook.x;k.y=rook.y;rook.x=x;rook.y=y
-  k.ward=true;b.castled=true
-  return true
- }
- if(k.y!==rook.y||abs(rook.x-k.x)<3)return false
- const dx=sign(rook.x-k.x)
- for(let x=k.x+dx;x!==rook.x;x+=dx)if(!open(b,x,k.y))return false
- if(preview)return true
- k.x+=dx*2;rook.x=k.x-dx;k.ward=true;b.castled=true
- return true
-}
 ;
 return { moves, snared, critical, piercing, sweeps, attackPower, strength, resistance, netPush, anchored, erode, pushDest, impact, scorch, promote, castle }
 ;
@@ -1252,180 +1532,231 @@ const { impact, moves, scorch, sweeps, piercing }=$engine.rules
 
 
 
-
-const {max,min,abs}=Math
-const validActor=(b,u)=>living(b,u)&&!((u.boundUntil??0)>=b.round||(u.stunnedUntil??0)>=b.round)&&u.ready<=b.round
-function threatMap(b){
- const danger={ally:{},enemy:{},wild:{}}
- for(let u of b.units){
-  if((u.stunnedUntil??0)>=max(b.round,1)||(u.boundUntil??0)>=max(b.round,1)||u.ready>max(1,b.round)+1)continue
-  for(let m of moves(b,u,true)){
-   if(u.kind==='pawn'&&m.x===u.x)continue
-   let z=key(m),list=danger[u.side]
-   list[z]=max(list[z]||0,u.atk)
-  }
-  if(u.kind==='pawn'){
-   let y=u.y+(u.side==='ally'?-1:1)
-   for(let dx of [1,-1]){
-    let z=key({x:u.x+dx,y})
-    danger[u.side][z]=max(danger[u.side][z]||0,u.atk)
-   }
-  }
- }
- return danger
+const { max, min, abs } = Math;
+const validActor = (b, u) => living(b, u) && !((u.boundUntil ?? 0) >= b.round || (u.stunnedUntil ?? 0) >= b.round) && u.ready <= b.round;
+function threatMap(b) {
+    const danger = { ally: {}, enemy: {}, wild: {} };
+    for (let u of b.units) {
+        if ((u.stunnedUntil ?? 0) >= max(b.round, 1) || (u.boundUntil ?? 0) >= max(b.round, 1) || u.ready > max(1, b.round) + 1)
+            continue;
+        for (let m of moves(b, u, true)) {
+            if (u.kind === 'pawn' && m.x === u.x)
+                continue;
+            let z = key(m), list = danger[u.side];
+            list[z] = max(list[z] || 0, u.atk);
+        }
+        if (u.kind === 'pawn') {
+            let y = u.y + (u.side === 'ally' ? -1 : 1);
+            for (let dx of [1, -1]) {
+                let z = key({ x: u.x + dx, y });
+                danger[u.side][z] = max(danger[u.side][z] || 0, u.atk);
+            }
+        }
+    }
+    return danger;
 }
 // A defensive order changes target scoring only. Simulate the new occupancy
 // before asking every opponent for legal captures, including cannon screens.
-const canEvade=(u)=>u.side==='ally'&&u.w!==2&&!tower(u.kind)&&(u.id===1||u.kind==='queen'||isSpecial(u.kind)||u.elite>=2)
-function watched(b,u){
- if(veil(b,u))return false
- return b.units.some(v=>{
-  if(v.side===u.side||(v.stunnedUntil||0)>=b.round+1||(v.boundUntil||0)>=b.round+1)return false
-  if(v.ready>b.round+max(1,u.interval))return false
-  return moves(b,v).some(z=>z.target===u)
- })
+const canEvade = (u) => u.side === 'ally' && u.w !== 2 && !tower(u.kind) && (u.id === 1 || u.kind === 'queen' || isSpecial(u.kind) || u.elite >= 2);
+function watched(b, u) {
+    if (veil(b, u))
+        return false;
+    return b.units.some(v => {
+        if (v.side === u.side || (v.stunnedUntil || 0) >= b.round + 1 || (v.boundUntil || 0) >= b.round + 1)
+            return false;
+        if (v.ready > b.round + max(1, u.interval))
+            return false;
+        return moves(b, v).some(z => z.target === u);
+    });
 }
-function refuge(b,u,legal=moves(b,u)){
- if(!u.caution||!canEvade(u)||!watched(b,u))return
- const enemies=b.units.filter(v=>v.side!==u.side)
- const candidates=[]
- for(const m of legal){
-  if(m.range||scorch(b,u,m)>0)continue
-  const prey=m.target
-  if(prey){
-   const hit=impact(b,u,m)
-   if(!hit?.kill||asc(prey,'guard',3))continue
-  }
-  const tileKind=tile(b,m.x,m.y)
-  const gap=min(...enemies.filter(v=>v!==prey).map(v=>dist(v,m)),12)
-  const score=(prey?min(8,prey.atk)+(prey.boss?100:1):0)+gap*4+
-   (tileKind==='spring'?6:tileKind==='snare'?-5:0)+min(m.x,b.width-1-m.x,m.y,b.height-1-m.y)*2-
-   (u.prev===key(m)?2:0)
-  candidates.push({m,score})
- }
- candidates.sort((a,z)=>z.score-a.score)
- for(const {m} of candidates){
-  const clone={...u,x:m.x,y:m.y,passant:undefined}
-  const test={...b,units:b.units.filter(v=>v!==m.target).map(v=>v===u?clone:v)}
-  if(!watched(test,clone))return m
- }
+function refuge(b, u, legal = moves(b, u)) {
+    if (!u.caution || !canEvade(u) || !watched(b, u))
+        return;
+    const enemies = b.units.filter(v => v.side !== u.side);
+    const candidates = [];
+    for (const m of legal) {
+        if (m.range || scorch(b, u, m) > 0)
+            continue;
+        const prey = m.target;
+        if (prey) {
+            const hit = impact(b, u, m);
+            if (!hit?.kill || asc(prey, 'guard', 3))
+                continue;
+        }
+        const tileKind = tile(b, m.x, m.y);
+        const gap = min(...enemies.filter(v => v !== prey).map(v => dist(v, m)), 12);
+        const score = (prey ? min(8, prey.atk) + (prey.boss ? 100 : 1) : 0) + gap * 4 +
+            (tileKind === 'spring' ? 6 : tileKind === 'snare' ? -5 : 0) + min(m.x, b.width - 1 - m.x, m.y, b.height - 1 - m.y) * 2 -
+            (u.prev === key(m) ? 2 : 0);
+        candidates.push({ m, score });
+    }
+    candidates.sort((a, z) => z.score - a.score);
+    for (const { m } of candidates) {
+        const clone = { ...u, x: m.x, y: m.y, passant: undefined };
+        const test = { ...b, units: b.units.filter(v => v !== m.target).map(v => v === u ? clone : v) };
+        if (!watched(test, clone))
+            return m;
+    }
 }
-function toggleEscape(r,id){
- if(r.phase!=='battle'||r.board.outcome)return false
- const u=find(r.board,id)
- if(!u||!canEvade(u))return false
- u.caution=!u.caution
- prepare(r.board)
- return true
+function toggleEscape(r, id) {
+    if (r.phase !== 'battle' || r.board.outcome)
+        return false;
+    const u = find(r.board, id);
+    if (!u || !canEvade(u))
+        return false;
+    u.caution = !u.caution;
+    prepare(r.board);
+    return true;
 }
-function tactics(b,u,possible=moves(b,u)){
- const escape=refuge(b,u,possible)
- if(escape)return escape
- let enemies=b.units.filter(v=>v.side!==u.side&&!veil(b,v))
- const king=u.kind==='king'&&!u.boss,ally=u.side==='ally'
- if(!enemies.length||!possible.length)return
- const map=b.danger||threatMap(b)
- const risk=(m)=>max(u.side==='ally'?0:map.ally[key(m)]||0,u.side==='enemy'?0:map.enemy[key(m)]||0,u.side==='wild'?0:map.wild[key(m)]||0)
- const defended=king&&b.stance==='guard'&&b.units.some(other=>other!==u&&other.side===u.side&&!tower(other.kind)&&!other.summoned)
- const threat=defended&&risk(u)>=u.hp&&!u.ward
- let best,bestRating=-1e8
- let focus=enemies.find(v=>v.boss&&ally)
- if(!focus&&!ally)focus=enemies.find(v=>v.kind==='king'&&v.side==='ally')
- const movable=possible.some(m=>m.target)
- const mask=['guard','bishop','lamp','wisp','merlin','vampire'].includes(u.kind)
- for(const m of possible){
-  const v=m.target
-  if(movable&&!v)continue
-  let rating=0
-  const burn=scorch(b,u,m)
-  if(v){
-   let a=impact(b,u,m)
-   rating=75+min(v.hp,a.amount)*1.8+(a.kill?20:0)+(a.pushed?.out?6:0)
-   if(v.boss)rating+=ally?85:4
-   if(v.kind==='king'&&v.side==='ally')rating+=a.kill?145:19
-   if(ally&&v.side==='wild')rating-=v.hp>5?25:9
-   if(v.elite)rating+=5
-   if(v.kind==='pretender'||v.decoy||tower(v.kind))rating+=18
-   if(v.id===u.focus&&u.kind==='repeater')rating+=24
-   if(v.ward&&!piercing(u)&&!v.boss)rating-=9
-   if(sweeps(u))rating+=b.units.filter(w=>w.side!==u.side&&w!==v&&!royal(w)&&dist(w,v)<=1).length*8
-   if(!m.range&&(a.kill||a.pushed)&&risk(m)>=u.hp&&!u.ward)rating-=king?23:7
-   if(king&&defended&&risk(m)>=u.hp&&!u.ward&&u.revives===0&&b.round<=12&&!v.boss&&!a.kill)rating-=22
-  }else{
-   let nearest=100,help=-10
-   for(let z of enemies){
-    const dx=abs(m.x-z.x),dy=abs(m.y-z.y),d=max(dx,dy)
-    if(mask&&((m.x+m.y-z.x-z.y)&1)&&!asc(u,'bishop')&&!asc(u,'guard')&&!u.boss)continue
-    let dd=d+(dx+dy)*.18
-    if(z.side==='wild')dd+=2
-    if(z===focus)dd*=ally?.54:.74
-    if(tower(z.kind)||z.decoy)dd-=1.3
-    nearest=min(nearest,dd)
-    const forks=(u.kind==='knight'||u.kind==='thief'||u.kind==='falcon'||u.kind==='rider')&&dx*dy===2
-    const aligned=u.kind==='rook'&&(dx===0||dy===0)||u.kind==='queen'&&(dx===0||dy===0||dx===dy)||u.kind==='bishop'&&dx===dy
-    if(z.kind==='pawn'&&['rook','queen'].includes(u.kind)&&dx===0&&(z.y-m.y)*(z.side==='ally'?1:-1)>0)help=max(help,8-min(3,d)*.2)
-    if(forks||aligned)help=max(help,(z===focus?9:5)-d*.28)
-   }
-   if(nearest===100){
-    const leader=b.units.find(v=>v.side===u.side&&v.kind==='king')
-    nearest=leader?dist(m,leader):min(...enemies.map(v=>dist(m,v)))
-   }
-   rating=-(nearest*3.8)+max(0,help)
-   const d=risk(m)
-   if(d&&!u.ward)rating-=d>=u.hp?(king?32:6):min(6,d)
-   if(u.prev===key(m))rating-=6
-   if(u.history?.includes(key(m)))rating-=2
-   const field=tile(b,m.x,m.y)
-   if(field==='snare')rating-=2
-   if(field==='spring'&&u.hp<u.maxHp)rating+=2.2
-   if(field==='rush')rating+=1.2
-   if(pawn(u.kind))rating+=(ally?b.height-m.y:m.y)*1.25
-   if(king&&defended&&b.round<14&&!duelist(u)){
-    if(!threat&&b.round<=8&&u.hp<=10)continue
-    if(d&&!threat)rating-=20
-    rating+=m.y*1.4
-   }
-  }
-  rating-=burn*(u.hp<=burn?35:4)
-  if(pawn(u.kind)&&(ally?m.y===0:m.y===b.height-1))rating+=20
-  rating+=random({rng:b.rng^Math.imul(key(m)+1,184343)^Math.imul(u.id,b.round+8791)})*.55
-  if(rating>bestRating){bestRating=rating;best=m}
- }
- return best
+function tactics(b, u, possible = moves(b, u)) {
+    const escape = refuge(b, u, possible);
+    if (escape)
+        return escape;
+    let enemies = b.units.filter(v => v.side !== u.side && !veil(b, v));
+    const king = u.kind === 'king' && !u.boss, ally = u.side === 'ally';
+    if (!enemies.length || !possible.length)
+        return;
+    const map = b.danger || threatMap(b);
+    const risk = (m) => max(u.side === 'ally' ? 0 : map.ally[key(m)] || 0, u.side === 'enemy' ? 0 : map.enemy[key(m)] || 0, u.side === 'wild' ? 0 : map.wild[key(m)] || 0);
+    const defended = king && b.stance === 'guard' && b.units.some(other => other !== u && other.side === u.side && !tower(other.kind) && !other.summoned);
+    const threat = defended && risk(u) >= u.hp && !u.ward;
+    let best, bestRating = -1e8;
+    let focus = enemies.find(v => v.boss && ally);
+    if (!focus && !ally)
+        focus = enemies.find(v => v.kind === 'king' && v.side === 'ally');
+    const movable = possible.some(m => m.target);
+    const mask = ['guard', 'bishop', 'lamp', 'wisp', 'merlin', 'vampire'].includes(u.kind);
+    for (const m of possible) {
+        const v = m.target;
+        if (movable && !v)
+            continue;
+        let rating = 0;
+        const burn = scorch(b, u, m);
+        if (v) {
+            let a = impact(b, u, m);
+            rating = 75 + min(v.hp, a.amount) * 1.8 + (a.kill ? 20 : 0) + (a.pushed?.out ? 6 : 0);
+            if (v.boss)
+                rating += ally ? 85 : 4;
+            if (v.kind === 'king' && v.side === 'ally')
+                rating += a.kill ? 145 : 19;
+            if (ally && v.side === 'wild')
+                rating -= v.hp > 5 ? 25 : 9;
+            if (v.elite)
+                rating += 5;
+            if (v.kind === 'pretender' || v.decoy || tower(v.kind))
+                rating += 18;
+            if (v.id === u.focus && u.kind === 'repeater')
+                rating += 24;
+            if (v.ward && !piercing(u) && !v.boss)
+                rating -= 9;
+            if (sweeps(u))
+                rating += b.units.filter(w => w.side !== u.side && w !== v && !royal(w) && dist(w, v) <= 1).length * 8;
+            if (!m.range && (a.kill || a.pushed) && risk(m) >= u.hp && !u.ward)
+                rating -= king ? 23 : 7;
+            if (king && defended && risk(m) >= u.hp && !u.ward && u.revives === 0 && b.round <= 12 && !v.boss && !a.kill)
+                rating -= 22;
+        }
+        else {
+            let nearest = 100, help = -10;
+            for (let z of enemies) {
+                const dx = abs(m.x - z.x), dy = abs(m.y - z.y), d = max(dx, dy);
+                if (mask && ((m.x + m.y - z.x - z.y) & 1) && !asc(u, 'bishop') && !asc(u, 'guard') && !u.boss)
+                    continue;
+                let dd = d + (dx + dy) * .18;
+                if (z.side === 'wild')
+                    dd += 2;
+                if (z === focus)
+                    dd *= ally ? .54 : .74;
+                if (tower(z.kind) || z.decoy)
+                    dd -= 1.3;
+                nearest = min(nearest, dd);
+                const forks = (u.kind === 'knight' || u.kind === 'thief' || u.kind === 'falcon' || u.kind === 'rider') && dx * dy === 2;
+                const aligned = u.kind === 'rook' && (dx === 0 || dy === 0) || u.kind === 'queen' && (dx === 0 || dy === 0 || dx === dy) || u.kind === 'bishop' && dx === dy;
+                if (z.kind === 'pawn' && ['rook', 'queen'].includes(u.kind) && dx === 0 && (z.y - m.y) * (z.side === 'ally' ? 1 : -1) > 0)
+                    help = max(help, 8 - min(3, d) * .2);
+                if (forks || aligned)
+                    help = max(help, (z === focus ? 9 : 5) - d * .28);
+            }
+            if (nearest === 100) {
+                const leader = b.units.find(v => v.side === u.side && v.kind === 'king');
+                nearest = leader ? dist(m, leader) : min(...enemies.map(v => dist(m, v)));
+            }
+            rating = -(nearest * 3.8) + max(0, help);
+            const d = risk(m);
+            if (d && !u.ward)
+                rating -= d >= u.hp ? (king ? 32 : 6) : min(6, d);
+            if (u.prev === key(m))
+                rating -= 6;
+            if (u.history?.includes(key(m)))
+                rating -= 2;
+            const field = tile(b, m.x, m.y);
+            if (field === 'snare')
+                rating -= 2;
+            if (field === 'spring' && u.hp < u.maxHp)
+                rating += 2.2;
+            if (field === 'rush')
+                rating += 1.2;
+            if (pawn(u.kind))
+                rating += (ally ? b.height - m.y : m.y) * 1.25;
+            if (king && defended && b.round < 14 && !duelist(u)) {
+                if (!threat && b.round <= 8 && u.hp <= 10)
+                    continue;
+                if (d && !threat)
+                    rating -= 20;
+                rating += m.y * 1.4;
+            }
+        }
+        rating -= burn * (u.hp <= burn ? 35 : 4);
+        if (pawn(u.kind) && (ally ? m.y === 0 : m.y === b.height - 1))
+            rating += 20;
+        rating += random({ rng: b.rng ^ Math.imul(key(m) + 1, 184343) ^ Math.imul(u.id, b.round + 8791) }) * .55;
+        if (rating > bestRating) {
+            bestRating = rating;
+            best = m;
+        }
+    }
+    return best;
 }
-function priority(b,u){
- let n=u.side==='ally'?.72:0
- if(u.kind==='king'&&!u.boss&&b.stance!=='charge')n-=.65
- if(u.boss==='traitor'||u.boss==='mirror')n+=1.5
- n+=(u.interval===1?.34:0)+(u.elite||0)*.12+random({rng:b.rng^Math.imul(u.id,71137+37*b.round)})*.88
- return n
+function priority(b, u) {
+    let n = u.side === 'ally' ? .72 : 0;
+    if (u.kind === 'king' && !u.boss && b.stance !== 'charge')
+        n -= .65;
+    if (u.boss === 'traitor' || u.boss === 'mirror')
+        n += 1.5;
+    n += (u.interval === 1 ? .34 : 0) + (u.elite || 0) * .12 + random({ rng: b.rng ^ Math.imul(u.id, 71137 + 37 * b.round) }) * .88;
+    return n;
 }
-function prepare(b){
- if(b.outcome)return []
- const todo=[],sides=new Set()
- for(let id of b.queue){
-  const u=find(b,id)
-  if(!validActor(b,u)||sides.has(u.side))continue
-  sides.add(u.side)
-  const m=tactics(b,u)
-  todo.push({id,side:u.side,m,value:priority(b,u)+(m?.target?3:0)})
- }
- todo.sort((a,c)=>+(c.id===b.lead)- +(a.id===b.lead)||c.value-a.value)
- b.plan=todo.map(a=>({id:a.id,x:a.m?.x,y:a.m?.y,target:a.m?.target?.id}))
- return b.plan
+function prepare(b) {
+    if (b.outcome)
+        return [];
+    const todo = [], sides = new Set();
+    for (let id of b.queue) {
+        const u = find(b, id);
+        if (!validActor(b, u) || sides.has(u.side))
+            continue;
+        sides.add(u.side);
+        const m = tactics(b, u);
+        todo.push({ id, side: u.side, m, value: priority(b, u) + (m?.target ? 3 : 0) });
+    }
+    todo.sort((a, c) => +(c.id === b.lead) - +(a.id === b.lead) || c.value - a.value);
+    b.plan = todo.map(a => ({ id: a.id, x: a.m?.x, y: a.m?.y, target: a.m?.target?.id }));
+    return b.plan;
 }
-function readWave(b){
- const attacks=[]
- for(let a of b.plan||[]){
-  let u=find(b,a.id)
-  if(!u||!a.target)continue
-  let m=moves(b,u).find(m=>m.x===a.x&&m.y===a.y&&m.target?.id===a.target)
-  if(!m)continue
-  let h=impact(b,u,m)
-  attacks.push({...a,damage:h.amount,kill:h.kill,block:h.immune,push:h.pushed})
- }
- return attacks
+function readWave(b) {
+    const attacks = [];
+    for (let a of b.plan || []) {
+        let u = find(b, a.id);
+        if (!u || !a.target)
+            continue;
+        let m = moves(b, u).find(m => m.x === a.x && m.y === a.y && m.target?.id === a.target);
+        if (!m)
+            continue;
+        let h = impact(b, u, m);
+        attacks.push({ ...a, damage: h.amount, kill: h.kill, block: h.immune, push: h.pushed });
+    }
+    return attacks;
 }
+
 ;
 return { validActor, threatMap, canEvade, watched, refuge, toggleEscape, tactics, priority, prepare, readWave }
 ;
@@ -1459,279 +1790,440 @@ const { validActor, priority, prepare, threatMap, tactics }=$engine.tactics
 
 
 
-
-const {max,min,ceil,sign,abs}=Math
-
-
-const heal=(u,n)=>{u.hp=min(u.maxHp,u.hp+n)}
-function check(b){
- if(b.outcome)return b.outcome
- if(!find(b,1)){b.reason='king';b.outcome='defeat'}
- else if(b.boss?!b.units.some(u=>u.boss):!b.units.some(u=>u.side==='enemy'))b.outcome='victory'
- return b.outcome
-}
-function remove(b,u){
- const i=b.units.indexOf(u)
- if(i>=0)b.units.splice(i,1)
- u.hp=0
- if(u.side==='enemy')b.stats[0]++
- if(u.side==='ally')b.stats[1]++
-}
-const neighbors=(b,u,t)=>b.units.filter(v=>v!==t&&v.side!==u.side&&dist(v,t)<=1&&!royal(v)&&!veil(b,v))
-function wound(b,v,n,opts={}){
- if(b.outcome||!living(b,v))return 'none'
- if(v.ward&&!opts.pierce){v.ward=false;return 'block'}
- if(n<=0)return 'none'
- if(opts.pierce)v.ward=false
- const old=v.hp
- v.hp-=n
- if(v.side==='enemy')b.stats[2]+=min(n,old)
- if(v.hp<=0||opts.out){
-  if(v.revives>0){
-   v.revives--;v.hp=ceil(v.maxHp/2);v.anchorUntil=max(1,b.round)
-   if(opts.out)v.ward=true
-   if(v.kind==='ossuary'&&!v.summoned){
-    const cellsNear=cells(b).filter(p=>dist(p,v)<=2&&open(b,p.x,p.y)).sort((a,c)=>taxi(a,v)-taxi(c,v))
-    for(const z of cellsNear.slice(0,2)){
-     const child=summon(b,v,'ossuary',z)
-     if(child){child.hp=child.maxHp=4;child.atk=3;child.push=1}
+const { max, min, ceil, sign, abs } = Math;
+const heal = (u, n) => { u.hp = min(u.maxHp, u.hp + n); };
+function check(b) {
+    if (b.outcome)
+        return b.outcome;
+    if (!find(b, 1)) {
+        b.reason = 'king';
+        b.outcome = 'defeat';
     }
-   }
-   return 'revive'
-  }
-  remove(b,v)
-  if(v.id===1){b.outcome='defeat';b.reason=opts.out?'edge':'king'}
-  return opts.out?'out':'kill'
- }
- if(v.boss&&opts.strike){
-  if(v.boss==='granite'){
-   v.counter=(v.counter||0)+1
-   if(v.counter%3===0)v.stunnedUntil=b.round+2
-  }
-  if(v.boss==='mint'&&!v.glow){v.glow=true;v.atk+=2}
-  if(v.veteran&&!v.rallied&&v.hp<=v.maxHp/2){v.rallied=true;v.ward=true}
- }
- return 'hit'
+    else if (b.boss ? !b.units.some(u => u.boss) : !b.units.some(u => u.side === 'enemy'))
+        b.outcome = 'victory';
+    return b.outcome;
 }
-function summon(b,u,kind,z,decoy=false){
- if(!z||!open(b,z.x,z.y))return
- const v=unit(++b.summon,kind,u.side,z.x,z.y)
- v.summoned=true;v.ready=b.round+1
- if(decoy){v.decoy=true;v.atk=1;v.hp=v.maxHp=2}
- b.units.push(v);return v
+function remove(b, u) {
+    const i = b.units.indexOf(u);
+    if (i >= 0)
+        b.units.splice(i, 1);
+    u.hp = 0;
+    if (u.side === 'enemy')
+        b.stats[0]++;
+    if (u.side === 'ally')
+        b.stats[1]++;
 }
-function surround(b,u,k,n=2,decoy=false){
- const near=cells(b).filter(z=>dist(z,u)<=2&&open(b,z.x,z.y)).sort((a,c)=>taxi(u,a)-taxi(u,c))
- for(let j=0;j<n;j++)summon(b,u,k,near[j],decoy)
+const neighbors = (b, u, t) => b.units.filter(v => v !== t && v.side !== u.side && dist(v, t) <= 1 && !royal(v) && !veil(b, v));
+function wound(b, v, n, opts = {}) {
+    if (b.outcome || !living(b, v))
+        return 'none';
+    if (v.ward && !opts.pierce) {
+        v.ward = false;
+        return 'block';
+    }
+    if (n <= 0)
+        return 'none';
+    if (opts.pierce)
+        v.ward = false;
+    const old = v.hp;
+    v.hp -= n;
+    if (v.side === 'enemy')
+        b.stats[2] += min(n, old);
+    if (v.hp <= 0 || opts.out) {
+        if (v.revives > 0) {
+            v.revives--;
+            v.hp = ceil(v.maxHp / 2);
+            v.anchorUntil = max(1, b.round);
+            if (opts.out)
+                v.ward = true;
+            if (v.kind === 'ossuary' && !v.summoned) {
+                const cellsNear = cells(b).filter(p => dist(p, v) <= 2 && open(b, p.x, p.y)).sort((a, c) => taxi(a, v) - taxi(c, v));
+                for (const z of cellsNear.slice(0, 2)) {
+                    const child = summon(b, v, 'ossuary', z);
+                    if (child) {
+                        child.hp = child.maxHp = 4;
+                        child.atk = 3;
+                        child.push = 1;
+                    }
+                }
+            }
+            return 'revive';
+        }
+        remove(b, v);
+        if (v.id === 1) {
+            b.outcome = 'defeat';
+            b.reason = opts.out ? 'edge' : 'king';
+        }
+        return opts.out ? 'out' : 'kill';
+    }
+    if (v.boss && opts.strike) {
+        if (v.boss === 'granite') {
+            v.counter = (v.counter || 0) + 1;
+            if (v.counter % 3 === 0)
+                v.stunnedUntil = b.round + 2;
+        }
+        if (v.boss === 'mint' && !v.glow) {
+            v.glow = true;
+            v.atk += 2;
+        }
+        if (v.veteran && !v.rallied && v.hp <= v.maxHp / 2) {
+            v.rallied = true;
+            v.ward = true;
+        }
+    }
+    return 'hit';
 }
-function powers(b,u,a,v){
- if(!living(b,u)||b.outcome)return
- const near=(ok,n=1)=>b.units.filter(x=>x!==u&&ok(x)).sort((x,y)=>dist(u,x)-dist(u,y)||x.id-y.id).slice(0,n)
- const friends=(fn,n)=>near(x=>x.side===u.side&&fn(x),n)
- const foes=(fn)=>near(x=>x.side!==u.side&&!x.boss&&!veil(b,x)&&fn(x))
- const capture=a.effect==='kill'||a.effect==='out'
- const hit=!!v&&!['block','none'].includes(a.effect),k=u.kind
- if(capture){
-  if(b.merit&&u.side==='ally')heal(u,2)
-  if(asc(u,'king',3)||asc(u,'queen',3))heal(u,3)
-  if(asc(u,'rook',2)||mastered(u,'escort'))u.ward=true
-  if(asc(u,'bishop',3))friends(x=>!x.ward,2).forEach(x=>x.ward=true)
-  if(k==='thief'&&u.side==='ally')b.plunder=min(6,b.plunder+2)
-  if(k==='seraph')b.units.filter(x=>x.side===u.side&&x!==u).sort((p,q)=>(q.maxHp-q.hp)-(p.maxHp-p.hp)||p.id-q.id).slice(0,2).forEach(x=>{heal(x,3);x.ward=true})
-  if(k==='herald')friends(()=>true,2).forEach(x=>{heal(x,2);x.atk++})
-  if(k==='wisp'&&(u.harvests||0)<2&&summon(b,u,'pawn',a.from))u.harvests=(u.harvests||0)+1
- }
- if(hit&&v){
-  if(k==='astra'||u.decree==='storm'){
-   const pos=a.target||v
-   const damage=k==='astra'?3:ceil(a.damage/3)
-   const targets=b.units.filter(z=>z!==v&&z.side!==u.side&&!royal(z)&&!veil(b,z)&&dist(z,pos)<=(k==='astra'?2:3)).sort((p,q)=>dist(p,pos)-dist(q,pos)||p.id-q.id)
-   for(const z of targets.slice(0,2)){
-    const actual=min(z.hp,damage),effect=wound(b,z,damage)
-    a.splash.push({id:z.id,at:pt(z.x,z.y),damage:effect==='block'?0:damage,effect})
-    if(z.side==='enemy'&&effect!=='block')b.stats[3]+=actual
-   }
-  }
-  if(k==='vampire')heal(u,3)
-  if(k==='alchemist'&&living(b,v))v.exposed=true
-  if((['iceTower','frost'].includes(k)||u.boss==='winter')&&living(b,v)&&!v.boss)v.ready=max(b.round,v.ready)+1
-  if(k==='bomber'){
-   for(let z of neighbors(b,u,v))a.splash.push({id:z.id,at:pt(z.x,z.y),effect:wound(b,z,3),damage:3})
-   remove(b,u);return
-  }
- }
- if(k==='merlin'||asc(u,'guard',2)||mastered(u,'bishop')||u.boss==='chorus')friends(x=>!x.ward,u.boss?2:1).forEach(x=>x.ward=true)
- if(asc(u,'bishop',2))friends(x=>x.hp<x.maxHp).forEach(x=>heal(x,2))
- if(k==='smith')friends(()=>true).forEach(x=>x.atk++)
- if(k==='lamp')foes(x=>x.ward).forEach(x=>x.ward=false)
- if(k==='clock')friends(x=>x.ready>b.round+1&&x.rewound!==b.round&&!((x.boundUntil??0)>=b.round||(x.stunnedUntil??0)>=b.round)).forEach(x=>{x.ready--;x.rewound=b.round})
- if(k==='mason'){
-  const z=friends(x=>tower(x.kind)&&(!x.ward||x.hp<x.maxHp))[0]
-  if(z){heal(z,3);z.ward=true}else heal(u,1)
- }
- if(k==='hexer')foes(x=>x.atk>1).forEach(x=>x.atk--)
- if(u.boss==='tide'){
-  const z=foes(x=>!x.fixed&&x.w!==2&&dist(x,u)>1)[0]
-  if(z){const x=z.x+sign(u.x-z.x),y=z.y+sign(u.y-z.y);if(open(b,x,y))Object.assign(z,pt(x,y))}
- }
+function summon(b, u, kind, z, decoy = false) {
+    if (!z || !open(b, z.x, z.y))
+        return;
+    const v = unit(++b.summon, kind, u.side, z.x, z.y);
+    v.summoned = true;
+    v.ready = b.round + 1;
+    if (decoy) {
+        v.decoy = true;
+        v.atk = 1;
+        v.hp = v.maxHp = 2;
+    }
+    b.units.push(v);
+    return v;
 }
-function resolve(b,u,m){
- const a={id:u.id,kind:u.kind,side:u.side,from:pt(u.x,u.y),effect:'wait',damage:0,splash:[]}
- if(!m){powers(b,u,a);return a}
- const v=m.target,step=pt(m.x,m.y),fire=scorch(b,u,m)
- let walk=!m.range
- a.to=step;a.range=!!m.range;a.jump=!!m.jump
- if(v){
-  const hit=impact(b,u,m),z=hit.pushed
-  const splash=sweeps(u)&&!hit.immune?neighbors(b,u,v):[]
-  a.target={id:v.id,kind:v.kind,side:v.side,x:v.x,y:v.y,w:v.w,elite:v.elite,boss:v.boss,atk:v.atk,hp:v.hp}
-  if(z?.out){
-   a.pushed=z
-   a.collision=z.x<0||z.y<0||z.x>=b.width||z.y>=b.height?'edge':tile(b,z.x,z.y)==='wall'?'wall':'body'
-  }
-  a.damage=hit.amount;a.critical=hit.crit
-  if(v.side==='enemy'&&hit.crit)b.stats[4]++
-  a.effect=wound(b,v,hit.amount,{pierce:piercing(u),strike:true,out:!!z?.out})
-  if(a.effect==='hit'&&erode(b,u,v,m)){
-   v.unsteady=(v.unsteady||0)+1
-   a.staggered=true
-  }
-  // A ram transfers one shock to an enemy obstruction. The secondary hit
-  // is pure damage and cannot trigger any movement, chain, or collateral on allies.
-  if(u.ramhead&&a.effect==='out'&&z?.out&&a.collision==='body'&&!b.outcome){
-   const obstacle=at(b,z)
-   if(obstacle&&obstacle.side!==u.side&&!royal(obstacle)&&!veil(b,obstacle)&&!splash.includes(obstacle)){
-    const effect=wound(b,obstacle,3)
-    a.splash.push({id:obstacle.id,at:pt(obstacle.x,obstacle.y),damage:effect==='block'?0:3,effect})
-   }
-  }
-  if(!m.range&&u.drive&&a.effect!=='block')u.drive--
-  u.strikes=(u.strikes||0)+1;delete u.surge
-  if(u.kind==='repeater'){u.sequence=u.focus===v.id?(u.sequence||0)+1:1;u.focus=v.id}
-  if(b.outcome)return a
-  if(a.effect==='hit'&&z&&!z.out){
-   const burn=scorch(b,v,{...z,jump:true})
-   Object.assign(v,pt(z.x,z.y));delete v.passant;delete v.unsteady;a.pushed=z
-   if(burn){const result=wound(b,v,burn);if(!['block','hit'].includes(result))a.effect=result}
-   if(living(b,v)&&pawn(v.kind)&&(v.side==='ally'?v.y===0:v.y===b.height-1))promote(v)
-  }
-  if(b.outcome)return a
-  if(!hit.immune&&asc(v,'guard',3)&&living(b,u))wound(b,u,3)
-  if(b.outcome)return a
-  for(let piece of splash){
-   let dmg=u.kind==='colossus'?hit.amount:ceil(hit.amount/2),at=pt(piece.x,piece.y),n=min(dmg,piece.hp)
-   let effect=wound(b,piece,dmg)
-   a.splash.push({id:piece.id,at,damage:effect==='block'?0:dmg,effect})
-   if(piece.side==='enemy'&&effect!=='block')b.stats[3]+=n
-  }
-  if(living(b,v)&&(!z||z.out||a.effect==='block'))walk=false
- }else a.effect='move'
- if(walk&&living(b,u)&&spots(u,m.x,m.y).every(q=>open(b,q.x,q.y,u))){
-  u.prev=key(u);u.history=[...(u.history||[]).slice(-2),u.prev]
-  if(u.kind==='pawn'&&abs(u.y-m.y)===2&&!v)u.passant={x:u.x,y:(u.y+m.y)/2,until:b.round+1}
-  else delete u.passant
-  Object.assign(u,step);u.moved=true;a.walked=true
-  if(fire)wound(b,u,fire)
-  if(living(b,u)&&pawn(u.kind)&&(u.side==='ally'?u.y===0:u.y===b.height-1)){promote(u);a.promoted=true}
- }
- powers(b,u,a,v);check(b);return a
+function surround(b, u, k, n = 2, decoy = false) {
+    const near = cells(b).filter(z => dist(z, u) <= 2 && open(b, z.x, z.y)).sort((a, c) => taxi(u, a) - taxi(u, c));
+    for (let j = 0; j < n; j++)
+        summon(b, u, k, near[j], decoy);
 }
-function beginRound(b){
- if(check(b))return
- if(b.round>=b.limit){b.outcome='defeat';b.reason='timeout';return}
- b.round++;b.fog=false
- for(let v of [...b.units]){
-  if(!living(b,v))continue
-  if(v.kind==='shade'&&b.round>=4)delete v.ghost
-  const field=tile(b,v.x,v.y)
-  if(field==='lava'&&!v.trailblazer&&v.kind!=='griffin')wound(b,v,2)
-  if(check(b))return
-  if(field==='spring'&&bonusTile(b,v))heal(v,2)
-  if(v.boss==='dusklet'&&b.round===4||v.boss==='dusk'&&b.round%3===0)surround(b,v,'pawn')
- }
- b.danger=threatMap(b)
- b.queue=b.units.filter(u=>validActor(b,u)).map(u=>({id:u.id,score:priority(b,u)+(moves(b,u).some(z=>z.target)?4:0)})).sort((a,z)=>z.score-a.score).map(z=>z.id)
- if(b.lead!=null){
-  const actor=find(b,b.lead)
-  if(actor&&validActor(b,actor))b.queue=[actor.id,...b.queue.filter(n=>n!==actor.id)]
-  else delete b.lead
- }
- prepare(b)
+function powers(b, u, a, v) {
+    if (!living(b, u) || b.outcome)
+        return;
+    const near = (ok, n = 1) => b.units.filter(x => x !== u && ok(x)).sort((x, y) => dist(u, x) - dist(u, y) || x.id - y.id).slice(0, n);
+    const friends = (fn, n) => near(x => x.side === u.side && fn(x), n);
+    const foes = (fn) => near(x => x.side !== u.side && !x.boss && !veil(b, x) && fn(x));
+    const capture = a.effect === 'kill' || a.effect === 'out';
+    const hit = !!v && !['block', 'none'].includes(a.effect), k = u.kind;
+    if (capture) {
+        if (b.merit && u.side === 'ally')
+            heal(u, 2);
+        if (asc(u, 'king', 3) || asc(u, 'queen', 3))
+            heal(u, 3);
+        if (asc(u, 'rook', 2) || mastered(u, 'escort'))
+            u.ward = true;
+        if (asc(u, 'bishop', 3))
+            friends(x => !x.ward, 2).forEach(x => x.ward = true);
+        if (k === 'thief' && u.side === 'ally')
+            b.plunder = min(6, b.plunder + 2);
+        if (k === 'seraph')
+            b.units.filter(x => x.side === u.side && x !== u).sort((p, q) => (q.maxHp - q.hp) - (p.maxHp - p.hp) || p.id - q.id).slice(0, 2).forEach(x => { heal(x, 3); x.ward = true; });
+        if (k === 'herald')
+            friends(() => true, 2).forEach(x => { heal(x, 2); x.atk++; });
+        if (k === 'wisp' && (u.harvests || 0) < 2 && summon(b, u, 'pawn', a.from))
+            u.harvests = (u.harvests || 0) + 1;
+    }
+    if (hit && v) {
+        if (k === 'astra' || u.decree === 'storm') {
+            const pos = a.target || v;
+            const damage = k === 'astra' ? 3 : ceil(a.damage / 3);
+            const targets = b.units.filter(z => z !== v && z.side !== u.side && !royal(z) && !veil(b, z) && dist(z, pos) <= (k === 'astra' ? 2 : 3)).sort((p, q) => dist(p, pos) - dist(q, pos) || p.id - q.id);
+            for (const z of targets.slice(0, 2)) {
+                const actual = min(z.hp, damage), effect = wound(b, z, damage);
+                a.splash.push({ id: z.id, at: pt(z.x, z.y), damage: effect === 'block' ? 0 : damage, effect });
+                if (z.side === 'enemy' && effect !== 'block')
+                    b.stats[3] += actual;
+            }
+        }
+        if (k === 'vampire')
+            heal(u, 3);
+        if (k === 'alchemist' && living(b, v))
+            v.exposed = true;
+        if ((['iceTower', 'frost'].includes(k) || u.boss === 'winter') && living(b, v) && !v.boss)
+            v.ready = max(b.round, v.ready) + 1;
+        if (k === 'bomber') {
+            for (let z of neighbors(b, u, v))
+                a.splash.push({ id: z.id, at: pt(z.x, z.y), effect: wound(b, z, 3), damage: 3 });
+            remove(b, u);
+            return;
+        }
+    }
+    if (k === 'merlin' || asc(u, 'guard', 2) || mastered(u, 'bishop') || u.boss === 'chorus')
+        friends(x => !x.ward, u.boss ? 2 : 1).forEach(x => x.ward = true);
+    if (asc(u, 'bishop', 2))
+        friends(x => x.hp < x.maxHp).forEach(x => heal(x, 2));
+    if (k === 'smith')
+        friends(() => true).forEach(x => x.atk++);
+    if (k === 'lamp')
+        foes(x => !!x.ward).forEach(x => x.ward = false);
+    if (k === 'clock')
+        friends(x => x.ready > b.round + 1 && x.rewound !== b.round && !((x.boundUntil ?? 0) >= b.round || (x.stunnedUntil ?? 0) >= b.round)).forEach(x => { x.ready--; x.rewound = b.round; });
+    if (k === 'mason') {
+        const z = friends(x => tower(x.kind) && (!x.ward || x.hp < x.maxHp))[0];
+        if (z) {
+            heal(z, 3);
+            z.ward = true;
+        }
+        else
+            heal(u, 1);
+    }
+    if (k === 'hexer')
+        foes(x => x.atk > 1).forEach(x => x.atk--);
+    if (u.boss === 'tide') {
+        const z = foes(x => !x.fixed && x.w !== 2 && dist(x, u) > 1)[0];
+        if (z) {
+            const x = z.x + sign(u.x - z.x), y = z.y + sign(u.y - z.y);
+            if (open(b, x, y))
+                Object.assign(z, pt(x, y));
+        }
+    }
 }
-function start(r){
- if(r.phase!=='deploy')return false
- remember(r);r.phase='battle'
- const b=r.board,k=find(b,1)
- if(b.units.some(v=>v.side==='ally'&&v.kind==='warden'))k.revives++
- for(let u of [...b.units]){
-  if(u.kind==='guard'&&u.side==='ally'&&dist(u,k)<=1)k.ward=true
-  if(u.kind==='pretender')surround(b,u,'pawn',2,true)
-  if(u.boss==='mirror')surround(b,u,'queen',2,true)
-  if(u.boss==='traitor'){
-   const turn=side(b,'ally').filter(v=>v.id!==1&&!v.summoned).sort((x,y)=>x.maxHp+x.atk*2-y.maxHp-y.atk*2)[0]
-   if(turn){turn.side='enemy';turn.ready=2;turn.betrayed=true;delete turn.decree;delete turn.duel}
-  }
- }
- beginRound(b);return true
+function resolve(b, u, m) {
+    const a = { id: u.id, kind: u.kind, side: u.side, from: pt(u.x, u.y), effect: 'wait', damage: 0, splash: [] };
+    if (!m) {
+        powers(b, u, a);
+        return a;
+    }
+    const v = m.target, step = pt(m.x, m.y), fire = scorch(b, u, m);
+    let walk = !m.range;
+    a.to = step;
+    a.range = !!m.range;
+    a.jump = !!m.jump;
+    if (v) {
+        const hit = impact(b, u, m), z = hit.pushed;
+        const splash = sweeps(u) && !hit.immune ? neighbors(b, u, v) : [];
+        a.target = { id: v.id, kind: v.kind, side: v.side, x: v.x, y: v.y, w: v.w, elite: v.elite, boss: v.boss, atk: v.atk, hp: v.hp };
+        if (z?.out) {
+            a.pushed = z;
+            a.collision = z.x < 0 || z.y < 0 || z.x >= b.width || z.y >= b.height ? 'edge' : tile(b, z.x, z.y) === 'wall' ? 'wall' : 'body';
+        }
+        a.damage = hit.amount;
+        a.critical = hit.crit;
+        if (v.side === 'enemy' && hit.crit)
+            b.stats[4]++;
+        a.effect = wound(b, v, hit.amount, { pierce: piercing(u), strike: true, out: !!z?.out });
+        if (a.effect === 'hit' && erode(b, u, v, m)) {
+            v.unsteady = (v.unsteady || 0) + 1;
+            a.staggered = true;
+        }
+        // A ram transfers one shock to an enemy obstruction. The secondary hit
+        // is pure damage and cannot trigger any movement, chain, or collateral on allies.
+        if (u.ramhead && a.effect === 'out' && z?.out && a.collision === 'body' && !b.outcome) {
+            const obstacle = at(b, z);
+            if (obstacle && obstacle.side !== u.side && !royal(obstacle) && !veil(b, obstacle) && !splash.includes(obstacle)) {
+                const effect = wound(b, obstacle, 3);
+                a.splash.push({ id: obstacle.id, at: pt(obstacle.x, obstacle.y), damage: effect === 'block' ? 0 : 3, effect });
+            }
+        }
+        if (!m.range && u.drive && a.effect !== 'block')
+            u.drive--;
+        u.strikes = (u.strikes || 0) + 1;
+        delete u.surge;
+        if (u.kind === 'repeater') {
+            u.sequence = u.focus === v.id ? (u.sequence || 0) + 1 : 1;
+            u.focus = v.id;
+        }
+        if (b.outcome)
+            return a;
+        if (a.effect === 'hit' && z && !z.out) {
+            const burn = scorch(b, v, { ...z, jump: true });
+            Object.assign(v, pt(z.x, z.y));
+            delete v.passant;
+            delete v.unsteady;
+            a.pushed = z;
+            if (burn) {
+                const result = wound(b, v, burn);
+                if (!['block', 'hit'].includes(result))
+                    a.effect = result;
+            }
+            if (living(b, v) && pawn(v.kind) && (v.side === 'ally' ? v.y === 0 : v.y === b.height - 1))
+                promote(v);
+        }
+        if (b.outcome)
+            return a;
+        if (!hit.immune && asc(v, 'guard', 3) && living(b, u))
+            wound(b, u, 3);
+        if (b.outcome)
+            return a;
+        for (let piece of splash) {
+            let dmg = u.kind === 'colossus' ? hit.amount : ceil(hit.amount / 2), at = pt(piece.x, piece.y), n = min(dmg, piece.hp);
+            let effect = wound(b, piece, dmg);
+            a.splash.push({ id: piece.id, at, damage: effect === 'block' ? 0 : dmg, effect });
+            if (piece.side === 'enemy' && effect !== 'block')
+                b.stats[3] += n;
+        }
+        if (living(b, v) && (!z || z.out || a.effect === 'block'))
+            walk = false;
+    }
+    else
+        a.effect = 'move';
+    if (walk && living(b, u) && spots(u, m.x, m.y).every(q => open(b, q.x, q.y, u))) {
+        u.prev = key(u);
+        u.history = [...(u.history || []).slice(-2), u.prev];
+        if (u.kind === 'pawn' && abs(u.y - m.y) === 2 && !v)
+            u.passant = { x: u.x, y: (u.y + m.y) / 2, until: b.round + 1 };
+        else
+            delete u.passant;
+        Object.assign(u, step);
+        u.moved = true;
+        a.walked = true;
+        if (fire)
+            wound(b, u, fire);
+        if (living(b, u) && pawn(u.kind) && (u.side === 'ally' ? u.y === 0 : u.y === b.height - 1)) {
+            promote(u);
+            a.promoted = true;
+        }
+    }
+    powers(b, u, a, v);
+    check(b);
+    return a;
 }
-function advance(b,record=false){
- if(b.outcome)return []
- if(!b.queue.length)beginRound(b)
- if(b.outcome)return []
- const plan=b.plan||prepare(b),actions=[]
- b.waves++
- for(const p of plan){
-  const u=find(b,p.id)
-  if(p.id===b.lead)delete b.lead
-  b.queue=b.queue.filter(id=>id!==p.id)
-  if(!validActor(b,u))continue
-  const legal=moves(b,u)
-  const m=u.caution?tactics(b,u,legal):legal.find(m=>m.x===p.x&&m.y===p.y&&m.target?.id===p.target)||tactics(b,u,legal)
-  const before=record?b.units.map(v=>({...v})):undefined
-  const a=resolve(b,u,m)
-  if(a.effect!=='wait'){
-   if(record){a.before=before;a.after=b.units.map(v=>({...v}))}
-   actions.push(a)
-  }
-  if(check(b))break
-  if(living(b,u)){
-   let bonus=duelist(u)||((asc(u,'knight',3)||mastered(u,'knight'))&&['kill','out'].includes(a.effect))
-   if(bonus&&u.bonusAt!==b.round){u.bonusAt=b.round;b.queue.push(u.id)}
-   else u.ready=b.round+u.interval+ +snared(b,u)
-  }
- }
- b.queue=b.queue.filter(id=>validActor(b,find(b,id)))
- b.plan=[]
- if(!b.outcome&&b.queue.length)prepare(b)
- else if(!b.outcome&&b.round>=b.limit){b.outcome='defeat';b.reason='timeout'}
- return actions
+function beginRound(b) {
+    if (check(b))
+        return;
+    if (b.round >= b.limit) {
+        b.outcome = 'defeat';
+        b.reason = 'timeout';
+        return;
+    }
+    b.round++;
+    b.fog = false;
+    for (let v of [...b.units]) {
+        if (!living(b, v))
+            continue;
+        if (v.kind === 'shade' && b.round >= 4)
+            delete v.ghost;
+        const field = tile(b, v.x, v.y);
+        if (field === 'lava' && !v.trailblazer && v.kind !== 'griffin')
+            wound(b, v, 2);
+        if (check(b))
+            return;
+        if (field === 'spring' && bonusTile(b, v))
+            heal(v, 2);
+        if (v.boss === 'dusklet' && b.round === 4 || v.boss === 'dusk' && b.round % 3 === 0)
+            surround(b, v, 'pawn');
+    }
+    b.danger = threatMap(b);
+    b.queue = b.units.filter(u => validActor(b, u)).map(u => ({ id: u.id, score: priority(b, u) + (moves(b, u).some(z => z.target) ? 4 : 0) })).sort((a, z) => z.score - a.score).map(z => z.id);
+    if (b.lead != null) {
+        const actor = find(b, b.lead);
+        if (actor && validActor(b, actor))
+            b.queue = [actor.id, ...b.queue.filter(n => n !== actor.id)];
+        else
+            delete b.lead;
+    }
+    prepare(b);
 }
-function autoplay(r){
- if(r.phase==='deploy')start(r)
- let n=0
- while(!r.board.outcome&&++n<4000)advance(r.board)
- if(!r.board.outcome)throw Error('Loop')
- return r.board.outcome
+function start(r) {
+    if (r.phase !== 'deploy')
+        return false;
+    remember(r);
+    r.phase = 'battle';
+    const b = r.board, k = find(b, 1);
+    if (b.units.some(v => v.side === 'ally' && v.kind === 'warden'))
+        k.revives++;
+    for (let u of [...b.units]) {
+        if (u.kind === 'guard' && u.side === 'ally' && dist(u, k) <= 1)
+            k.ward = true;
+        if (u.kind === 'pretender')
+            surround(b, u, 'pawn', 2, true);
+        if (u.boss === 'mirror')
+            surround(b, u, 'queen', 2, true);
+        if (u.boss === 'traitor') {
+            const turn = side(b, 'ally').filter(v => v.id !== 1 && !v.summoned).sort((x, y) => x.maxHp + x.atk * 2 - y.maxHp - y.atk * 2)[0];
+            if (turn) {
+                turn.side = 'enemy';
+                turn.ready = 2;
+                turn.betrayed = true;
+                delete turn.decree;
+                delete turn.duel;
+            }
+        }
+    }
+    beginRound(b);
+    return true;
 }
-function remember(r){
- const b=r.board,used=new Set(),extra=[]
- if(r.roster.some(u=>u.w===2)){
-  for(let u of r.roster){
-   const v=find(b,u.id)
-   if(v&&v.y>=half(b))Object.assign(u,pt(v.x,v.y))
-  }
-  reflow(r,r.roster)
-  return
- }
- for(let u of r.roster){
-  const live=find(b,u.id)
-  if(!live||live.y<half(b)){extra.push(u);continue}
-  Object.assign(u,pt(live.x,live.y));used.add(key(live))
- }
- for(let u of extra){
-  const z=cells(b,'ally').find(z=>key(z)===key(u)&&!used.has(key(z)))||cells(b,'ally').find(z=>!used.has(key(z)))
-  if(z){Object.assign(u,z);used.add(key(z))}
- }
+function advance(b, record = false) {
+    if (b.outcome)
+        return [];
+    if (!b.queue.length)
+        beginRound(b);
+    if (b.outcome)
+        return [];
+    const plan = b.plan || prepare(b), actions = [];
+    b.waves++;
+    for (const p of plan) {
+        const u = find(b, p.id);
+        if (p.id === b.lead)
+            delete b.lead;
+        b.queue = b.queue.filter(id => id !== p.id);
+        if (!validActor(b, u))
+            continue;
+        const legal = moves(b, u);
+        const m = u.caution ? tactics(b, u, legal) : legal.find(m => m.x === p.x && m.y === p.y && m.target?.id === p.target) || tactics(b, u, legal);
+        const before = record ? b.units.map(v => ({ ...v })) : undefined;
+        const a = resolve(b, u, m);
+        if (a.effect !== 'wait') {
+            if (record) {
+                a.before = before;
+                a.after = b.units.map(v => ({ ...v }));
+            }
+            actions.push(a);
+        }
+        if (check(b))
+            break;
+        if (living(b, u)) {
+            let bonus = duelist(u) || ((asc(u, 'knight', 3) || mastered(u, 'knight')) && ['kill', 'out'].includes(a.effect));
+            if (bonus && u.bonusAt !== b.round) {
+                u.bonusAt = b.round;
+                b.queue.push(u.id);
+            }
+            else
+                u.ready = b.round + u.interval + +snared(b, u);
+        }
+    }
+    b.queue = b.queue.filter(id => validActor(b, find(b, id)));
+    b.plan = [];
+    if (!b.outcome && b.queue.length)
+        prepare(b);
+    else if (!b.outcome && b.round >= b.limit) {
+        b.outcome = 'defeat';
+        b.reason = 'timeout';
+    }
+    return actions;
+}
+function autoplay(r) {
+    if (r.phase === 'deploy')
+        start(r);
+    let n = 0;
+    while (!r.board.outcome && ++n < 4000)
+        advance(r.board);
+    if (!r.board.outcome)
+        throw Error('Loop');
+    return r.board.outcome;
+}
+function remember(r) {
+    const b = r.board, used = new Set(), extra = [];
+    if (r.roster.some(u => u.w === 2)) {
+        for (let u of r.roster) {
+            const v = find(b, u.id);
+            if (v && v.y >= half(b))
+                Object.assign(u, pt(v.x, v.y));
+        }
+        reflow(r, r.roster);
+        return;
+    }
+    for (let u of r.roster) {
+        const live = find(b, u.id);
+        if (!live || live.y < half(b)) {
+            extra.push(u);
+            continue;
+        }
+        Object.assign(u, pt(live.x, live.y));
+        used.add(key(live));
+    }
+    for (let u of extra) {
+        const z = cells(b, 'ally').find(z => key(z) === key(u) && !used.has(key(z))) || cells(b, 'ally').find(z => !used.has(key(z)));
+        if (z) {
+            Object.assign(u, z);
+            used.add(key(z));
+        }
+    }
 }
 
 ;
@@ -1758,81 +2250,96 @@ const { beginRound, check, heal }=$engine.combat
 
 
 
-
-
-const betweenRounds=(b)=>!b.outcome&&b.round>0&&!b.queue.length
-const effectiveRound=(b)=>Math.max(1,b.round+ +betweenRounds(b))
-
+const betweenRounds = (b) => !b.outcome && b.round > 0 && !b.queue.length;
+const effectiveRound = (b) => Math.max(1, b.round + +betweenRounds(b));
 // Preview the next opening without inflicting terrain damage or consuming the seed.
-function forecast(b){
- if(!betweenRounds(b))return b
- const view=JSON.parse(JSON.stringify(b))
- beginRound(view)
- return view
+function forecast(b) {
+    if (!betweenRounds(b))
+        return b;
+    const view = JSON.parse(JSON.stringify(b));
+    beginRound(view);
+    return view;
 }
-function refreshPlans(b){
- if(check(b))return
- b.queue=b.queue.filter(id=>validActor(b,find(b,id)))
- b.danger=threatMap(b)
- prepare(b)
+function refreshPlans(b) {
+    if (check(b))
+        return;
+    b.queue = b.queue.filter(id => validActor(b, find(b, id)));
+    b.danger = threatMap(b);
+    prepare(b);
 }
 // Preserve the between-round window. A queued initiative must never open an
 // already completed round, otherwise other timed effects could expire early.
-function firstInLine(b,u){
- const turn=effectiveRound(b)
- u.ready=turn
- delete u.stunnedUntil
- delete u.boundUntil
- b.lead=u.id
- if(!betweenRounds(b))b.queue=[u.id,...b.queue.filter(id=>id!==u.id)]
+function firstInLine(b, u) {
+    const turn = effectiveRound(b);
+    u.ready = turn;
+    delete u.stunnedUntil;
+    delete u.boundUntil;
+    b.lead = u.id;
+    if (!betweenRounds(b))
+        b.queue = [u.id, ...b.queue.filter(id => id !== u.id)];
 }
-function commands(b){
- const allies=side(b,'ally')
- const list=[]
- if(allies.some(u=>u.kind==='rook'))list.push('rescue')
- if(allies.some(u=>u.id===1&&asc(u,'king',2)))list.push('iron')
- if(allies.some(u=>asc(u,'knight',2)))list.push('blitz')
- if(allies.some(u=>u.kind==='merlin'))list.push('aegis')
- return list
+function commands(b) {
+    const allies = side(b, 'ally');
+    const list = [];
+    if (allies.some(u => u.kind === 'rook'))
+        list.push('rescue');
+    if (allies.some(u => u.id === 1 && asc(u, 'king', 2)))
+        list.push('iron');
+    if (allies.some(u => asc(u, 'knight', 2)))
+        list.push('blitz');
+    if (allies.some(u => u.kind === 'merlin'))
+        list.push('aegis');
+    return list;
 }
-const spent=(b,k)=>k==='rescue'?!!b.castled:!!b.orders?.includes(k)
-function commandTargets(b,k){
- if(b.outcome||spent(b,k)||!commands(b).includes(k))return []
- const allies=side(b,'ally')
- if(k==='rescue')return allies.filter(u=>u.kind==='rook')
- if(k==='blitz')return allies.filter(u=>asc(u,'knight',2))
- if(k==='iron')return allies.filter(u=>u.id===1)
- return allies.filter(u=>!u.ward).sort((a,c)=>a.hp*c.maxHp-c.hp*a.maxHp||a.id-c.id).slice(0,3)
+const spent = (b, k) => k === 'rescue' ? !!b.castled : !!b.orders?.includes(k);
+function commandTargets(b, k) {
+    if (b.outcome || spent(b, k) || !commands(b).includes(k))
+        return [];
+    const allies = side(b, 'ally');
+    if (k === 'rescue')
+        return allies.filter(u => u.kind === 'rook');
+    if (k === 'blitz')
+        return allies.filter(u => asc(u, 'knight', 2));
+    if (k === 'iron')
+        return allies.filter(u => u.id === 1);
+    return allies.filter(u => !u.ward).sort((a, c) => a.hp * c.maxHp - c.hp * a.maxHp || a.id - c.id).slice(0, 3);
 }
 // Team-wide limit: bringing several knights offers additional targets, not extra uses.
-function command(r,k,id){
- if(r.phase!=='battle')return false
- const b=r.board,targets=commandTargets(b,k),turn=effectiveRound(b)
- if(!targets.length)return false
- const u=id==null?targets[0]:targets.find(z=>z.id===id)
- if(!u)return false
- switch(k){
- case 'rescue':
-  if(!castle(r,u.id))return false
-  break
- case 'iron':
-  heal(u,6)
-  delete u.boundUntil;delete u.stunnedUntil
-  u.anchorUntil=Math.max(u.anchorUntil||0,turn+1)
-  break
- case 'blitz':
-  firstInLine(b,u)
-  u.surge=true
-  break
- case 'aegis':
-  for(const v of targets)v.ward=true
-  break
- default:return false
- }
- b.orders=[...(b.orders||[]),k]
- refreshPlans(b)
- return true
+function command(r, k, id) {
+    if (r.phase !== 'battle')
+        return false;
+    const b = r.board, targets = commandTargets(b, k), turn = effectiveRound(b);
+    if (!targets.length)
+        return false;
+    const u = id == null ? targets[0] : targets.find(z => z.id === id);
+    if (!u)
+        return false;
+    switch (k) {
+        case 'rescue':
+            if (!castle(r, u.id))
+                return false;
+            break;
+        case 'iron':
+            heal(u, 6);
+            delete u.boundUntil;
+            delete u.stunnedUntil;
+            u.anchorUntil = Math.max(u.anchorUntil || 0, turn + 1);
+            break;
+        case 'blitz':
+            firstInLine(b, u);
+            u.surge = true;
+            break;
+        case 'aegis':
+            for (const v of targets)
+                v.ward = true;
+            break;
+        default: return false;
+    }
+    b.orders = [...(b.orders || []), k];
+    refreshPlans(b);
+    return true;
 }
+
 ;
 return { betweenRounds, effectiveRound, forecast, refreshPlans, firstInLine, commands, spent, commandTargets, command }
 ;
@@ -1842,51 +2349,52 @@ const { betweenRounds, effectiveRound, forecast, refreshPlans, firstInLine, comm
 ;
 $engine.motion=(()=>{
 ;
-
-
-
 // Time runs from 0 to 1. No call in this file mutates the board or draws random numbers.
-const clamp01=(v)=>Math.max(0,Math.min(1,v))
-const phaseAt=(n,a,b)=>clamp01((n-a)/(b-a))
-const popOut=(q)=>1-(1-q)**3
-const smooth=(q)=>q*q*(3-2*q)
-function crossing(actions){
- const subjects=new Set()
- for(const a of actions){
-  if(a.spell)continue
-  const ids=[a.id,...(a.target?[a.target.id]:[]),...a.splash.map(x=>x.id)]
-  for(const id of ids){
-   if(subjects.has(id))return true
-   subjects.add(id)
-  }
- }
- return false
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const phaseAt = (n, a, b) => clamp01((n - a) / (b - a));
+const popOut = (q) => 1 - (1 - q) ** 3;
+const smooth = (q) => q * q * (3 - 2 * q);
+function crossing(actions) {
+    const subjects = new Set();
+    for (const a of actions) {
+        if (a.spell)
+            continue;
+        const ids = [a.id, ...(a.target ? [a.target.id] : []), ...a.splash.map(x => x.id)];
+        for (const id of ids) {
+            if (subjects.has(id))
+                return true;
+            subjects.add(id);
+        }
+    }
+    return false;
 }
-function filmAt(actions,frame,live){
- if(!actions.length||frame>=1)return {start:live,end:live,motion:[],serial:false}
- const serial=crossing(actions)
- const n=actions.length
- const index=Math.min(n-1,Math.floor(frame*n))
- const slice=serial?[actions[index]]:actions
- const time=serial?frame*n-index:frame
- const stagger=!serial&&n>1&&!actions[0].spell?.12/(n-1):0
- return {
-  start:slice[0].before||live,
-  end:slice[slice.length-1].after||live,
-  serial,
-  motion:slice.map((a,i)=>({a,t:clamp01((time-i*stagger)/(1-(n-1)*stagger))}))
- }
+function filmAt(actions, frame, live) {
+    if (!actions.length || frame >= 1)
+        return { start: live, end: live, motion: [], serial: false };
+    const serial = crossing(actions);
+    const n = actions.length;
+    const index = Math.min(n - 1, Math.floor(frame * n));
+    const slice = serial ? [actions[index]] : actions;
+    const time = serial ? frame * n - index : frame;
+    const stagger = !serial && n > 1 && !actions[0].spell ? .12 / (n - 1) : 0;
+    return {
+        start: slice[0].before || live,
+        end: slice[slice.length - 1].after || live,
+        serial,
+        motion: slice.map((a, i) => ({ a, t: clamp01((time - i * stagger) / (1 - (n - 1) * stagger)) }))
+    };
 }
 // A short anticipation, fast approach, two-frame hit stop and a measured settle.
-function lunge(t,jump=false){
- const wind=phaseAt(t,0,.13),run=phaseAt(t,.13,.4),land=phaseAt(t,.47,.77)
- const lift=jump?Math.sin(Math.PI*phaseAt(t,.12,.6))*.46:0
- return {wind:Math.sin(wind*Math.PI*.5)*(1-run),reach:run**1.65,settle:popOut(land),lift}
+function lunge(t, jump = false) {
+    const wind = phaseAt(t, 0, .13), run = phaseAt(t, .13, .4), land = phaseAt(t, .47, .77);
+    const lift = jump ? Math.sin(Math.PI * phaseAt(t, .12, .6)) * .46 : 0;
+    return { wind: Math.sin(wind * Math.PI * .5) * (1 - run), reach: run ** 1.65, settle: popOut(land), lift };
 }
-function recoil(t,fly=false){
- const q=phaseAt(t,.43,fly?.85:.77)
- return {q,distance:fly?q*(1.45-.45*q):popOut(q),lift:Math.sin(Math.PI*q)*(fly?.48:.21),rattle:Math.sin(q*Math.PI*3)*(1-q)}
+function recoil(t, fly = false) {
+    const q = phaseAt(t, .43, fly ? .85 : .77);
+    return { q, distance: fly ? q * (1.45 - .45 * q) : popOut(q), lift: Math.sin(Math.PI * q) * (fly ? .48 : .21), rattle: Math.sin(q * Math.PI * 3) * (1 - q) };
 }
+
 ;
 return { clamp01, phaseAt, popOut, smooth, crossing, filmAt, lunge, recoil }
 ;
@@ -1894,27 +2402,34 @@ return { clamp01, phaseAt, popOut, smooth, crossing, filmAt, lunge, recoil }
 ;
 const { clamp01, phaseAt, popOut, smooth, crossing, filmAt, lunge, recoil }=$engine.motion
 ;
-
-
 // The standalone file uses the same sprite API with no external runtime.
 function createPortableLayer() {
- let ctx = null
- return {
-  backend:'canvas',
-  begin(output){
-   ctx=output
-   ctx.imageSmoothingEnabled=false
-  },
-  piece(art,x,y,size,flip,alpha){
-   if(!ctx)return
-   if(alpha!==1)ctx.globalAlpha=alpha
-   if(flip){
-    ctx.save();ctx.translate(x+size,y);ctx.scale(-1,1);ctx.drawImage(art,0,0,size,size);ctx.restore()
-   }else ctx.drawImage(art,x,y,size,size)
-   if(alpha!==1)ctx.globalAlpha=1
-  },
-  flush(){ctx=null}
- }
+    let ctx = null;
+    return {
+        backend: 'canvas',
+        begin(output) {
+            ctx = output;
+            ctx.imageSmoothingEnabled = false;
+        },
+        piece(art, x, y, size, flip, alpha) {
+            if (!ctx)
+                return;
+            if (alpha !== 1)
+                ctx.globalAlpha = alpha;
+            if (flip) {
+                ctx.save();
+                ctx.translate(x + size, y);
+                ctx.scale(-1, 1);
+                ctx.drawImage(art, 0, 0, size, size);
+                ctx.restore();
+            }
+            else
+                ctx.drawImage(art, x, y, size, size);
+            if (alpha !== 1)
+                ctx.globalAlpha = 1;
+        },
+        flush() { ctx = null; }
+    };
 }
 
 ;
@@ -1936,7 +2451,7 @@ function createPortableLayer() {
 
 
 
-/** @param {import('./render/layer.ts').PieceLayer | null} pieceLayer */
+/** @param {import('./render/contract.ts').PieceLayer | null} pieceLayer */
 function mount(pieceLayer, headless=false) {
 // base
 function eventInfo(k){
@@ -3725,6 +4240,14 @@ function drawBoard(c,r,opt={},actions=[],tween=1){
   const color=v.id===1&&a.kill?'#ff5668':unitColor(u)
   line(x+ux*24,y+uy*24,px,py,black,10)
   jet(x+ux*23,y+uy*23,px,py,color,5)
+  if(a.push&&!a.push.out){
+   const [fx,fy]=center(a.push)
+   const vx=fx-X,vy=fy-Y,ln=max(1,Math.hypot(vx,vy))
+   g.globalAlpha=.82
+   for(let i=26;i<ln-10;i+=20)line(X+vx*i/ln,Y+vy*i/ln,X+vx*(i+10)/ln,Y+vy*(i+10)/ln,gold,4)
+   diamond(fx,fy,12,black);diamond(fx,fy,9,gold);diamond(fx,fy,5,black)
+   g.globalAlpha=1
+  }
   if(v.id===1&&a.kill){
    frame(o+v.x*s+2,o+v.y*s+2,s-4,s-4,6,'#ff536e')
    diamond(X+32,Y-34,18,black);text('!',X+32,Y-34,27,'#ff7881')
@@ -3799,12 +4322,24 @@ function drawBoard(c,r,opt={},actions=[],tween=1){
   const label=a.effect==='block'?t('破盾','WARD'):a.effect==='revive'?t('复活','RISE'):a.effect==='heal'?'+'+a.damage:a.effect==='spell'?a.caption:
    out?a.collision==='edge'?t('出界','OUT'):a.collision==='wall'?t('撞墙','WALL'):t('碰撞','CRUSH'):
    a.staggered?t('失衡','BREAK'):a.effect==='kill'?(a.spell?'':t('吃 ','× '))+value:a.pushed?t('推 ','↗ ')+value:value
-  if(q>.44)badgeQueue.push({x,y:y-21-32*popOut(phaseAt(q,.44,1)),caption:label,col,q})
+  if(out&&a.pushed){
+   if(q>=.69){
+    const [dx,dy]=offset(a,a.target)
+    const x2=x+dx,y2=y+dy
+    const lift=y2<o+70?64:-64
+    badgeQueue.push({x:x2,y:y2+lift-8*phaseAt(q,.69,1),caption:label,col,q,late:true})
+   }
+  }else if(q>.44){
+   const retreat=y<o+61?1:-1
+   const slide=a.pushed&&a.effect!=='revive'?offset(a,a.target):[0,0]
+   const k=slide[0]||slide[1]?recoil(q).distance:0
+   badgeQueue.push({x:x+slide[0]*k,y:y+slide[1]*k+retreat*(42+25*popOut(phaseAt(q,.44,1))),caption:label,col,q})
+  }
  }
  for(const v of badgeQueue){
   const f=v.small?21:28,dx=round(Array.from(v.caption).reduce((a,c)=>a+(c.charCodeAt(0)>255?.97:.61),0)*f/2)+9,dy=round(f*.65)
   const X=max(o+dx-5,min(W-o-dx+5,v.x)),Y=max(o+dy-9,min(H-o-dy,v.y))
-  g.globalAlpha=1-phaseAt(v.q,.87,1)
+  g.globalAlpha=1-phaseAt(v.q,v.late?.955:.88,1)
   fill(X-dx-2,Y-dy-2,dx*2+4,dy*2+4,black)
   fill(X-dx,Y+dy-1,dx*2,3,v.col)
   text(v.caption,X,Y,f,v.col)
@@ -3869,10 +4404,10 @@ async function copyLink(id){
  try{
   await navigator.clipboard.writeText(input.value)
   const status=el('live')
-  if(status){status.className='notice';status.textContent=t('链接已复制。','Link copied.')}
+  if(status){status.className='notice';status.textContent=id==='backup'?t('存档码已复制。','Save code copied.'):t('链接已复制。','Link copied.')}
  }catch{
   const status=el('live')
-  if(status){status.className='notice';status.textContent=t('链接已选中，长按或使用复制快捷键。','Link selected. Touch and hold, or use the copy shortcut.')}
+  if(status){status.className='notice';status.textContent=t('内容已选中，长按或使用复制快捷键。','Text selected. Touch and hold, or use the copy shortcut.')}
  }
 }
 function home(){
@@ -3907,7 +4442,7 @@ const statusList=u=>[
 ].filter(Boolean).join(' · ')
 function inspect(u){
  if(!u||hidden(R.board,u))return note(t('点选棋子查看走法和属性。','Select a piece for its moves and stats.'))
- const b=R.board,round=max(1,b.round),attr=[[t('攻击','ATK'),u.atk],[t('生命','HP'),u.hp+'/'+u.maxHp],[t('间隔','INT'),u.interval],[t('击退','PUSH'),strength(b,u)]]
+ const b=R.board,round=max(1,b.round),attr=[[t('攻击','ATK'),u.atk],[t('生命','HP'),u.hp+'/'+u.maxHp],[t('间隔','INT'),u.interval],[t('击退','PUSH'),strength(V.preview||b,u)]]
  const rule=u.boss?loc(bosses[u.boss],2):u.side==='wild'?loc(terrain.beast,2):loc(book[u.kind],7)
  let pieces=div('asset',portrait(u.kind,u.side!=='ally',u.elite,u.boss,50)+div('titles','<strong>'+clean(titleOf(u))+'</strong>'+mini(square(u,b.height)+' · '+(u.side==='ally'?t('我方','Ally'):u.side==='wild'?t('中立','Wild'):t('敌方','Enemy'))+' · Lv.'+u.level)))+
  div('barstat',attr.map(([k,v])=>div('stat',mini(k)+'<strong>'+v+'</strong>')).join(''))+note(rule)
@@ -4339,10 +4874,10 @@ function savesUI(){
  let code=JSON.stringify(encodeState(current,profile,max(1,saved)))
  return div('pair',title(t('远征存档','Run save'),current?loc(starters[current.style])+' · '+nodeCode(current.stage):t('尚无远征','No run')),back())+
  note(status==='ok'?t('最近一次进度已保存。','Last checkpoint saved.'):status==='saving'?t('正在保存…','Saving…'):status==='error'?t('自动保存未确认。可复制下方进度码。','Autosave unconfirmed. Copy the code below.'):t('行动后自动尝试保存。演武不覆盖远征。','Auto-save follows actions. Drills leave your run intact.'))+
- note(t('如需转移进度，可复制存档码并在同版本中读入。','To transfer progress, copy this code into the same version.'))+
+ note(t('进度保存在当前浏览器。可在这里导入 1.1 和 1.2 的存档码。请勿公开分享存档码。','Progress stays in this browser. Import a save code from 1.1 or 1.2 here. Keep your code private.'))+
  '<label class="form-label">'+t('存档码','Backup code')+'<input type="text" class="form-control" id="cr-backup" readonly value="'+clean(code)+'"></label>'+
- group(btn('selectsave',t('全选存档码','Select code')))+
- '<label class="form-label">'+t('读取存档码','Import code')+'<input class="form-control" id="cr-import" maxlength="16100" type="text"></label>'+
+ group(mainBtn('copysave',t('复制存档码','Copy save code')),btn('selectsave',t('全选','Select all')),'<a class="btn" download="chess-rogue-save.json" href="data:application/json;charset=utf-8,'+encodeURIComponent(code)+'">'+t('下载存档','Download save')+'</a>')+
+ '<label class="form-label">'+t('读取存档码','Import code')+'<input class="form-control" id="cr-import" maxlength="180000" type="text"></label>'+
  group(btn('import',t('检查并读取','Check and restore')))
 }
 ;
@@ -4716,6 +5251,7 @@ function action(raw){
  case 'defeat':R.phase='defeat';entered();changed=true;break
  case 'close':case 'no':closePanel();break
  case 'selectsave':el('backup')?.select();return
+ case 'copysave':copyLink('backup');return
  case 'import':{
   try{
    const candidate=JSON.parse(el('import').value)
@@ -4835,6 +5371,20 @@ function boot(){
   })
   resize.observe(root)
  }
+ // Hold only the next decision while a human finger is pressing a control.
+ // This keeps the same button alive between pointerdown and click at 4x.
+ let pressed=false
+ root.addEventListener('pointerdown',e=>{
+  if(V.finalHit||!activeBoard()||R.phase!=='battle'||V.paused||!e.target.closest?.('button[data-act]'))return
+  clearTimeout(clockId);clockId=0;pressed=true
+ })
+ const releaseHold=()=>{
+  if(!pressed)return
+  pressed=false
+  if(!V.paused&&!V.finalHit&&!clockId)schedule()
+ }
+ window.addEventListener('pointercancel',releaseHold)
+ window.addEventListener('pointerup',releaseHold)
  root.addEventListener('click',e=>{
   const btn=e.target.closest('button[data-act]')
   if(btn&&!btn.disabled&&root.contains(btn))action(btn.dataset.act)
